@@ -3,6 +3,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { PGlite, type Transaction } from '@electric-sql/pglite';
 import { postgis } from '@electric-sql/pglite-postgis';
 import { ROOT } from './config.ts';
+import { LOCAL } from './people.ts';
 
 /**
  * PostgreSQL with PostGIS, running inside this process and saved to a folder.
@@ -20,14 +21,6 @@ export interface Db {
   backUp(): Promise<void>;
   close(): Promise<void>;
 }
-
-/** The people and the vehicle that local mode uses instead of sign-in. */
-export const LOCAL = {
-  driver: '00000000-0000-4000-8000-000000000001',
-  dispatcher: '00000000-0000-4000-8000-000000000002',
-  vehicle: '00000000-0000-4000-8000-000000000101',
-  callSign: 'Ambulance 1',
-} as const;
 
 /** What a Supabase project already has, and a plain PostgreSQL does not. */
 const SUPABASE_STAND_INS = `

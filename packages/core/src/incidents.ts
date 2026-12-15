@@ -21,6 +21,11 @@ export const isRoadblock = (i: Incident) => isOpen(i) && i.blocksRoad;
 /** Kinds of report that close the road unless the person says otherwise. */
 export const usuallyBlocks = (category: IncidentCategory) => category === 'road_closure';
 
+/** How long a report counts when nobody closes it, in hours. The database uses the same times. */
+export const REPORT_LASTS_H: Record<IncidentCategory, number> = {
+  traffic_congestion: 2, vehicle_obstruction: 4, road_accident: 6, flooding: 48, road_closure: 72, construction: 720, fallen_object: 12, other: 12,
+};
+
 export interface IncidentOnRoute {
   incident: Incident;
   /** Distance from the start of the route to the incident. */

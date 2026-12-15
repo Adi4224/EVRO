@@ -20,6 +20,7 @@ export function App() {
   const askingHere = useApp((s) => s.tab === 'assistant' && !(phone && s.sheet === 'low'));
   const practice = useApp((s) => s.practice);
   const online = useApp((s) => s.online);
+  const hosted = useApp((s) => s.config?.hosted === true);
   // While driving, questions go under the sign, where they do not cover the vehicle.
   const decideOnTop = useApp((s) => s.nav !== null && !(phone && s.sheet !== 'low'));
   const startupError = useApp((s) => s.startupError);
@@ -44,7 +45,7 @@ export function App() {
             <div className="banners">
               {inPreview && !navigating && <div className="banner is-preview" role="status"><span>{phone ? 'No microphone or GPS here' : 'This preview window blocks the microphone and GPS'}</span><button type="button" onClick={() => void openInBrowser()}>Open in my browser</button></div>}
               {practice && <div className="banner is-practice" role="status"><span>{phone ? 'Practice mode: simulated' : 'Practice mode: the vehicle and new reports are simulated'}</span>{!navigating && <button type="button" onClick={() => setPractice(false)}>Turn off</button>}</div>}
-              {!online && <div className="banner is-offline" role="status"><WifiOff size={17} /><span>Connection lost. New routes and reports from others are paused.</span></div>}
+              {!online && <div className="banner is-offline" role="status"><WifiOff size={17} /><span>{hosted ? 'No connection. Your route and its directions continue.' : 'Connection lost. New routes and reports from others are paused.'}</span></div>}
             </div>
           )}
           {phone && !navigating && !practice && online && <Brand />}
@@ -158,7 +159,17 @@ const AI_STATE: Record<AiState, string> = { ready: 'Ready', starting: 'Starting'
 function MicrophoneSettings() {
   const { microphone, microphones } = useApp((s) => s.voice);
   const ai = useApp((s) => s.config?.ai);
-  useEffect(() => { void loadMicrophones(); }, []);
+  const hosted = useApp((s) => s.config?.hosted === true);
+  useEffect(() => { if (!hosted) void loadMicrophones(); }, [hosted]);
+  // The browser's own recogniser always uses the device's normal microphone.
+  if (hosted) {
+    return (
+      <fieldset>
+        <legend>Voice</legend>
+        <div className="voice-test"><MicButton /><p className="note">Press and speak. Your browser turns your words into text, and most browsers send the recording to their maker for that.</p></div>
+      </fieldset>
+    );
+  }
   return (
     <fieldset>
       <legend>Voice</legend>

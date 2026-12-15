@@ -61,6 +61,9 @@ export const NEARBY: Record<NearbyKind, NearbyInfo> = {
 
 const CLOSE = /\b(nearest|closest|near ?by|(?:near|around|close to) (?:me|us|here)|close by)\b/;
 const LISTING = /^(?:show|list|find|look for|search for|where are|are there|any|i need|we need|need)\b/;
+/** "Where can I fix a flat tyre?" */
+const WHERE = /^where (?:can|could|do) (?:i|we)\b/;
+const HUNGRY = /\b(?:i'm|i am|we're|we are) (?:\w+ )?(?:hungry|starving)\b|^where (?:can|could) (?:i|we) eat\b/;
 const GOING = /\b(take|go|going|route|navigate|drive|directions|way|bring|head|get (?:me|us) to)\b/;
 
 /** Says whether someone asks to go to a place, not only where it is. */
@@ -73,12 +76,13 @@ export const goesToNearest = (text: string): boolean =>
 /** "Nearest police station" shows them. "Take me to the nearest police station" goes there. */
 export function nearbyIn(text: string): { kind: NearbyKind; go: boolean } | null {
   const t = text.toLowerCase().trim();
+  if (HUNGRY.test(t)) return { kind: 'food', go: false };
   for (const kind of NEARBY_KINDS) {
     const { words } = NEARBY[kind];
     const said = t.match(new RegExp(`\\b(?:${words})\\b`))?.[0];
     if (!said) continue;
     const several = /s$/.test(said) && said !== 'gas';
-    const asked = CLOSE.test(t)
+    const asked = CLOSE.test(t) || WHERE.test(t)
       || (LISTING.test(t) && new RegExp(`^(?:show|list|find|look for|search for|where are|are there|any|i need|we need|need)(?: (?:me|us|all|the|some|any|a|an))* (?:${words})$`).test(t))
       || (several && new RegExp(`\\b(?:${words}) (?:near|around|close to)\\b`).test(t));
     if (asked) return { kind, go: GOING.test(t) && !several };

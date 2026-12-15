@@ -52,11 +52,11 @@ const OVERLAY_WORDS: [RegExp, Overlay][] = [
   [/\b(closures?|closed roads)\b/, 'closures'],
   [/\b(incidents?|accidents|road ?blocks?)\b/, 'incidents'],
   [/\b(vehicles?|ambulances?)\b/, 'vehicles'],
-  [/\b(places|icons|landmarks|sights|points of interest|pois?)\b/, 'places'],
+  [/\b(places|icons|landmarks|sights|points of interest|pois?|restaurants?|cafes?|shops?|schools?|hotels?|temples?)\b/, 'places'],
 ];
 
 const withoutFiller = (text: string) => text
-  .replace(/^((hey|hi|ok|okay|so|um+|uh+|please|now|actually|evro|can you|could you|would you)[, ]+)+/i, '')
+  .replace(/^((hey|hi|ok|okay|so|um+|uh+|please|now|actually|evro|can you|could you|would you|can we|could we|shall we)[, ]+)+/i, '')
   .replace(/^(i('ve| have)? changed my mind|change of plans?|on second thoughts?|never ?mind)[,.!;: ]+(and |so )?/i, '')
   .replace(/^(let's|lets|let us|i want to|i wanna|i would like to|i'd like to|i need to|we should|we need to) /i, '')
   .replace(/[, ]+(please|instead|now)$/i, '').trim();

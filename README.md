@@ -25,6 +25,7 @@ npm run setup-ai
 |---|---|
 | `npm run dev` | Starts the app for development |
 | `npm start` | Builds and starts the finished version |
+| `npm run build:hosted` | Builds the online version, as Vercel does |
 | `npm run setup-ai` | Downloads the language and speech models, and continues if it was interrupted |
 | `npm test` | Runs the automated tests |
 | `npm run typecheck` | Checks the types |
@@ -55,6 +56,23 @@ The app looks for ways around it at once and offers them. Nothing changes until 
 - **Use Chrome or Edge.** The preview window inside Claude blocks the microphone and GPS for every page. EVRO shows a button there that opens it in your own browser.
 - **Press "Allow"** when the browser asks for the microphone. If you blocked it earlier, use the icon to the left of the web address.
 - **The usual microphone may be silent,** for example when headphones without a microphone are plugged in. EVRO then listens on the others and keeps the one that hears you. You can also choose one in Settings, under Voice.
+
+## On your phone
+
+A phone gives EVRO its position only over HTTPS, so for a real drive it has to be online. The online version runs on [Vercel](https://vercel.com). Import the repository there with `apps/web` as the root directory. [vercel.json](apps/web/vercel.json) has the rest, and no keys are needed. Each push to `main` then updates it. Without a push, `npx vercel deploy --prod` does the same from this folder.
+
+On the phone, open the address, allow location and microphone, and choose **Add to home screen** in the browser's menu. Keep EVRO on the screen while driving: browsers stop GPS for pages in the background. EVRO keeps the screen on during a trip.
+
+| | On your computer | Online |
+|---|---|---|
+| Routes, 3D map, speed limits, places, directions | Yes | Yes |
+| GPS on a phone | No | Yes |
+| Reported incidents | Stored in the local database | Stay in the browser of that phone |
+| Recorded trips | Yes | No. The server stores nothing. |
+| Requests in your own words | Yes, with the local models | Set phrases only, such as those above |
+| Speech recognition | On your computer | By the browser, which usually sends the recording to its maker |
+
+Anyone with the address can use the online version. It holds no keys and no data of yours. Positions are sent only to work out routes, names and places.
 
 ## Vehicles and nearby places
 
@@ -149,10 +167,11 @@ docs/            Architecture and decision log
 - **A roadblock has no level.** A report below a flyover closes the flyover there too.
 - **Nearby places are not checked.** The map does not know which hospitals can take an emergency, and has no opening hours. Some entries are wrong. Call ahead.
 - **A roadblock report takes effect at once.** Nobody checks it first, which suits a project and not a real service.
-- **There is no sign-in.** The app only accepts connections from the same computer. Do not put it on a network before adding sign-in.
+- **There is no sign-in.** The version on your computer only accepts connections from that computer, because its reports and trips are private. The online version has neither.
 - **It needs the internet.** If the connection drops during a trip, the loaded route and directions continue and reports wait to be sent. New routes, searches and map areas do not work.
 - **Speech is not always heard correctly,** place names least of all. The app shows what it heard. Without the local speech model it uses the browser's, and Chrome and Edge usually send that audio to their own servers. Hindi directions need a Hindi voice on the device.
 - **At most 20 roadblocks** are avoided at a time, nearest first. The free routing service accepts no more.
+- **The online version is for a few people.** Everyone who opens it shares one queue to the free routing service, about one request a second.
 - **Public map services are for light use.** For regular use, run your own Valhalla and Photon and set their addresses in `.env`.
 - **Satellite photos are coarse** in the `open` version, about 10 m per pixel, and are licensed for non-commercial use only.
 - **Borders and place names come from OpenStreetMap** and may differ from official Indian maps.

@@ -213,3 +213,13 @@ Each entry records a major choice, why it was made, and what it costs. All are f
 **Why:** the map data holds over 4,600 places in six tiles of the city, about 2 km wide each. Showing them all would hide the roads.
 
 **Cost:** names and kinds are as good as OpenStreetMap. A courier counts as a post office there.
+
+## 27. The online version stores nothing
+
+**Decision:** on a web host, the same server code runs as one function without a database. Roadblocks and other reports stay in the browser and are sent along with each request for a route. Trips and positions are not recorded.
+
+**Why:** GPS on a phone needs HTTPS, so a real drive needs an online version. Without sign-in, anyone can open it. If it stored reports, a stranger could close roads for a driver, and recorded trips would show where someone has been.
+
+**How:** [hosted.ts](../apps/server/src/hosted.ts) starts the shared parts of the server without [local.ts](../apps/server/src/local.ts), which holds everything that needs the database. The app asks which of the two it talks to. `npm run build:hosted` writes Vercel's Build Output format.
+
+**Cost:** reports are not shared between phones. A language model is not connected, because a key behind an open address would be used up by others. Both need sign-in first.

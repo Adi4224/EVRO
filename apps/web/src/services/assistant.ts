@@ -91,7 +91,7 @@ async function answer(said: string, voice: boolean): Promise<void> {
   }
 
   if (!llm) {
-    return reply({ ok: false, sources: ['app'], text: 'I did not understand that. Try "take me to the beach through Gajuwaka", "take the other route" or "there is a roadblock ahead". Free conversation needs the language model. Run "npm run setup-ai" once to add it.' }, voice);
+    return reply({ ok: false, sources: ['app'], text: `I did not understand that. Try "take me to the beach through Gajuwaka", "take the other route" or "there is a roadblock ahead". ${get().config?.hosted ? 'The online version understands set phrases only.' : 'Free conversation needs the language model. Run "npm run setup-ai" once to add it.'}` }, voice);
   }
   await converse(said, voice, false);
 }

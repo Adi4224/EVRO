@@ -1,18 +1,18 @@
 import { isRoadblock, type Incident, type LatLng, type VehiclePosition } from '@evro/core';
 import { currentIncidents, get, notify, rankedRoutes, set, type AppConfig, type ReportDraft } from '../state.ts';
 import { api, ApiError } from './api.ts';
+import type { NewReport } from './kept.ts';
 import { incidentChanged } from './navigation.ts';
 import { calculateRoutes } from './routing.ts';
 
 /** Reported incidents: live updates, reporting, clearing, and an outbox for lost connections. */
 
-interface QueuedReport { id: string; [key: string]: unknown }
 const OUTBOX = 'evro.outbox';
 
-const readOutbox = (): QueuedReport[] => {
-  try { return JSON.parse(localStorage.getItem(OUTBOX) ?? '[]') as QueuedReport[]; } catch { return []; }
+const readOutbox = (): NewReport[] => {
+  try { return JSON.parse(localStorage.getItem(OUTBOX) ?? '[]') as NewReport[]; } catch { return []; }
 };
-const writeOutbox = (items: QueuedReport[]) => {
+const writeOutbox = (items: NewReport[]) => {
   localStorage.setItem(OUTBOX, JSON.stringify(items));
   set({ waitingReports: items.length });
 };
@@ -41,6 +41,12 @@ export async function refreshIncidents(): Promise<void> {
 }
 
 export function connectLiveUpdates(): void {
+  if (get().config?.hosted) {
+    // Nobody else's reports arrive here, so only the connection itself is watched.
+    for (const type of ['online', 'offline']) addEventListener(type, () => set({ online: navigator.onLine }));
+    void refreshIncidents().catch(() => undefined);
+    return;
+  }
   const source = new EventSource('/api/events');
   source.addEventListener('ready', () => {
     set({ online: true });
@@ -74,7 +80,7 @@ export function connectLiveUpdates(): void {
 
 /** Sends a report, which takes effect at once. Returns null if it is waiting for a connection. */
 export async function reportIncident(draft: ReportDraft & { location: LatLng; onRoad?: boolean }): Promise<Incident | null> {
-  const body: QueuedReport = {
+  const body: NewReport = {
     id: crypto.randomUUID(), category: draft.category, severity: draft.severity, description: draft.description.trim() || null,
     location: draft.location, observedAt: new Date().toISOString(), simulated: get().practice, blocksRoad: draft.blocksRoad, onRoad: draft.onRoad ?? false,
   };

@@ -26,7 +26,7 @@ export function IncidentPanel() {
       <button type="button" className="report-button" onClick={startReport}><TriangleAlert size={22} />Report an incident</button>
       {s.waitingReports > 0 && <p className="message"><CloudOff size={19} />{s.waitingReports === 1 ? '1 report is' : `${s.waitingReports} reports are`} saved here and will be sent when the connection returns.</p>}
       {open.length === 0
-        ? <p className="empty">No incidents are reported. Reports appear here and on the map for everyone as soon as they are sent.</p>
+        ? <p className="empty">No incidents are reported. {s.config?.hosted ? 'Your reports appear here and on the map, and stay on this device.' : 'Reports appear here and on the map for everyone as soon as they are sent.'}</p>
         : <ul className="incidents">{open.map((i) => <IncidentRow key={i.id} incident={i} from={from} />)}</ul>}
     </section>
   );
@@ -86,6 +86,7 @@ function IncidentRow({ incident: i, from }: { incident: Incident; from: Paramete
 function ReportForm() {
   const draft = useApp((s) => s.draft)!;
   const practice = useApp((s) => s.practice);
+  const hosted = useApp((s) => s.config?.hosted === true);
   const navigating = useApp((s) => s.nav !== null);
   const [locating, setLocating] = useState(false);
   const change = (d: Partial<typeof draft>) => set((s) => ({ draft: s.draft && { ...s.draft, ...d } }));
@@ -121,10 +122,10 @@ function ReportForm() {
           <button type="button" className="button" onClick={() => set({ pick: 'incident', sheet: 'low' })}><MapPinned size={18} />On the map</button>
         </div>
       </fieldset>
-      <label className="field">What should others know? (optional)
+      <label className="field">{hosted ? 'Note (optional)' : 'What should others know? (optional)'}
         <textarea rows={2} maxLength={1000} value={draft.description} onChange={(e) => change({ description: e.target.value })} placeholder="For example: left lane blocked by a truck" />
       </label>
-      <p className="note">{practice ? 'Practice mode is on, so only practice users see this report.' : 'Everyone using EVRO sees this report as soon as you send it.'}</p>
+      <p className="note">{hosted ? 'This report stays on this device. Your routes avoid the place, other people do not see it.' : practice ? 'Practice mode is on, so only practice users see this report.' : 'Everyone using EVRO sees this report as soon as you send it.'}</p>
       <div className="row">
         <button type="button" className="button" onClick={() => set({ draft: null, pick: null, ...(get().nav && { sheet: 'low' }) })}>Cancel</button>
         <button type="button" className="button is-primary" disabled={!draft.location} onClick={send}>Send report</button>

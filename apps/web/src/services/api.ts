@@ -1,5 +1,6 @@
 import type { Incident, LatLng, NearbyKind, NearbyPlace, Place, PlaceSuggestion, RoadLimit, Route, Via } from '@evro/core';
 import { get, type AppConfig } from '../state.ts';
+import * as kept from './kept.ts';
 
 export class ApiError extends Error {
   readonly code: string;
@@ -20,7 +21,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, options: { body?
     });
   } catch (error) {
     if (options.signal?.aborted) throw error;
-    throw new ApiError('offline', 'The app server cannot be reached. Check that it is still running.');
+    throw new ApiError('offline', onThisComputer ? 'The app server cannot be reached. Check that it is still running.' : 'No connection. Check your mobile data or Wi-Fi, then try again.');
   }
   const body = await res.json().catch(() => null) as (T & { error?: string; message?: string }) | null;
   if (!res.ok || body === null) throw new ApiError(body?.error ?? 'unknown', body?.message ?? 'The server gave an unexpected answer.');
@@ -29,6 +30,10 @@ async function request<T>(method: 'GET' | 'POST', path: string, options: { body?
 
 const query = (params: Record<string, string | number | null | undefined>) =>
   new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (v == null ? [] : [[k, String(v)]]))).toString();
+
+const onThisComputer = ['localhost', '127.0.0.1'].includes(location.hostname);
+const hosted = () => get().config?.hosted === true;
+const nothing = Promise.resolve();
 
 const near = () => { const s = get(); return s.nav?.progress?.position ?? s.gps.fix?.location ?? s.origin?.location ?? s.destination?.location ?? null; };
 
@@ -45,7 +50,7 @@ export const api = {
 
   routes: (body: { origin: LatLng; via?: Via[]; destination: LatLng; headingDeg?: number | null; trafficDetail?: boolean; quick?: boolean; awayFrom?: LatLng[]; mustAvoid?: boolean }, signal?: AbortSignal) =>
     request<{ routes: Route[]; closuresAvoided: number; closuresUnavoidable: boolean }>('POST', '/api/routes', {
-      body: { ...body, language: get().language, vehicle: get().vehicle, simulated: get().practice }, signal,
+      body: { ...body, language: get().language, vehicle: get().vehicle, simulated: get().practice, ...(hosted() && { blocked: kept.roadblocks(body.origin, get().practice) }) }, signal,
     }),
 
   /** `key` is a map tile, as "x/y". */
@@ -53,14 +58,15 @@ export const api = {
 
   junctions: (location: LatLng) => request<{ junctions: LatLng[] }>('POST', '/api/junctions', { body: { location } }),
 
-  incidents: () => request<Incident[]>('GET', '/api/incidents'),
-  report: (body: object) => request<Incident>('POST', '/api/incidents', { body }),
-  changeIncident: (id: string, to: 'blocked' | 'open' | 'cleared') => request<Incident>('POST', `/api/incidents/${id}/change`, { body: { to } }),
+  incidents: async () => (hosted() ? kept.reports() : request<Incident[]>('GET', '/api/incidents')),
+  report: async (body: kept.NewReport) => (hosted() ? kept.report(body, road) : request<Incident>('POST', '/api/incidents', { body })),
+  changeIncident: async (id: string, to: 'blocked' | 'open' | 'cleared') => (hosted() ? kept.change(id, to, road) : request<Incident>('POST', `/api/incidents/${id}/change`, { body: { to } })),
 
-  startSession: (body: object) => request('POST', '/api/sessions', { body: { ...body, vehicle: get().vehicle } }),
-  sessionEvent: (id: string, body: object) => request('POST', `/api/sessions/${id}/events`, { body }),
-  endSession: (id: string, body: object) => request('POST', `/api/sessions/${id}/end`, { body }),
-  position: (body: object) => request('POST', '/api/vehicle/position', { body: { ...body, vehicle: get().vehicle } }),
+  // Trips are recorded only on your own computer. A web host never learns where you drove.
+  startSession: (body: object) => (hosted() ? nothing : request('POST', '/api/sessions', { body: { ...body, vehicle: get().vehicle } })),
+  sessionEvent: (id: string, body: object) => (hosted() ? nothing : request('POST', `/api/sessions/${id}/events`, { body })),
+  endSession: (id: string, body: object) => (hosted() ? nothing : request('POST', `/api/sessions/${id}/end`, { body })),
+  position: (body: object) => (hosted() ? nothing : request('POST', '/api/vehicle/position', { body: { ...body, vehicle: get().vehicle } })),
 
   /** `wav` is base64. The names of chosen places help to recognise them when they are said again. */
   /** `quick` is for words shown while someone is still talking. */
@@ -69,3 +75,9 @@ export const api = {
   }),
   assistant: (body: object) => request<{ text: string; toolCalls: { id: string; name: string; input: unknown }[] }>('POST', '/api/assistant', { body }),
 };
+
+/** The nearest point on a road, so that a roadblock closes that road only. Null when it is not known in time. */
+const road = (location: LatLng) => Promise.race([
+  request<{ road: LatLng | null }>('POST', '/api/road', { body: { location } }).then((r) => r.road, () => null),
+  new Promise<null>((r) => { setTimeout(r, 4000, null); }),
+]);

@@ -15,6 +15,7 @@ The rest of this document is the original plan. Where the two differ, this secti
 | Sign-in and a dispatcher role | Not built. The app accepts connections from the same computer only, and a roadblock report takes effect at once. |
 | A language model from a paid service | Two open-source models on the same computer, for language and for speech. A paid service can still be set. |
 | Browser speech recognition | Used only when the local speech model is missing. |
+| One deployment for everyone | Two ways to run it: complete on your own computer, or online for phones, without storage and language model. |
 | Google Places calls from the browser | Made by the server, so the browser key needs only the Maps JavaScript API. |
 | Environment names starting with `VITE_` | Replaced. See [.env.example](../.env.example). |
 | Playwright browser tests | Not set up. The interface was checked by hand in a browser. |
@@ -25,10 +26,11 @@ Added beyond the plan: stops on the way, changing the route in the middle of a t
 
 ### What has been checked
 
-- 165 automated tests pass. They cover scoring, incident matching, navigation, commands, road levels, vehicles, nearby places, speed and speed limits, both routing services' response formats, server permissions and the database.
+- 174 automated tests pass. They cover scoring, incident matching, navigation, commands, road levels, vehicles, nearby places, speed and speed limits, the online version, both routing services' response formats, server permissions and the database.
 - The database rules passed a separate set of 57 checks on PostgreSQL with PostGIS. They have not run on a hosted Supabase project.
 - The open version was used in a browser on desktop and phone sizes, in light and dark: search, map picking, routes, layers, a full simulated trip to arrival, leaving the route, recalculating, reporting, a closure detour, eight roadblocks at once, stops, losing the connection, and reloading mid-trip.
 - Speed and limits were checked on a simulated trip and with made-up GPS positions along the beach road, with and without a speed from the device. The limits were compared with the police list at NAD, the beach road, the port road flyover, the bypass and Anandapuram.
+- The online version was driven in a phone-sized Chrome with moving, made-up GPS: directions, speed warning, a spoken roadblock with a detour, undo, a lost connection and a reload in the middle of the trip.
 - The local language model handled 20 sentences in everyday speech sensibly, in 0.2 to 1.5 seconds each.
 - Voice was tested with recorded, computer-made speech played into the microphone input of a real Chrome, also very quiet and with noise.
 - Drives over and under the NAD flyover in Visakhapatnam showed the vehicle on the right level, with the right sign and spoken hint, by day and night. Other flyovers were not compared with the real place.

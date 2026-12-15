@@ -7,7 +7,8 @@ import { microphones, prepareRecorder, record, type Recording } from './recorder
 /**
  * Listening and speaking. It knows nothing about maps or routes. Speech is
  * recognised by the open-source model on this computer. If that is not set up,
- * the browser's own recogniser is used, which needs the internet.
+ * or EVRO runs on a web host, the browser's own recogniser is used, which needs
+ * the internet.
  */
 
 // The browser's recogniser is not in TypeScript's standard types yet.
@@ -38,6 +39,9 @@ function pickVoice(language: string): SpeechSynthesisVoice | null {
     ?? voices.find((v) => v.lang.startsWith(base))
     ?? null;
 }
+
+// An iPhone stays silent until something was spoken during a tap, and directions start later than that.
+addEventListener('click', () => { if (synth && !synth.speaking) synth.speak(new SpeechSynthesisUtterance('')); }, { once: true, capture: true });
 
 interface SpeakOptions {
   /** Wait for what is being said, instead of replacing it. */
@@ -134,7 +138,7 @@ async function listen(followUp: boolean): Promise<void> {
   if (state === 'ready') return listenHere(finish, followUp);
   if (Recognition) return listenInBrowser(Recognition, finish, followUp);
   finish(null, state === 'starting' ? 'Speech recognition is still starting. Try again in a few seconds.'
-    : 'This browser has no speech recognition. Run "npm run setup-ai" once to add it, or type the command instead.');
+    : `This browser has no speech recognition. ${get().config?.hosted ? 'Use Chrome' : 'Run "npm run setup-ai" once to add it'}, or type the command instead.`);
 }
 
 type Finish = (text: string | null, message?: string | null) => void;

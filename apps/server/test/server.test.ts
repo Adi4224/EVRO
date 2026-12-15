@@ -292,6 +292,39 @@ describe('speed limits', () => {
   });
 });
 
+describe('on a web host', () => {
+  const asked: RouteRequest[] = [];
+  const routing: RoutingProvider = {
+    id: 'valhalla', capabilities: { liveTraffic: false, excludeAreas: true, speakableInstructions: true, speedLimits: true, storableRoutes: true },
+    computeRoutes: async (r) => { asked.push(r); return []; }, nearestRoad: async (p) => p, drivingTimes: async (_from, to) => to.map(() => null),
+  };
+  const places: PlacesProvider = { search: async () => [], locate: async () => A, describe: async () => null, namesLike: () => [], nearby: async () => [] };
+  const app = buildApp({ config: loadConfig({}), routing, places, ai: noAi(), store: null, limits: { tile: async () => [] } });
+  const call = async (method: 'GET' | 'POST', url: string, payload?: object, headers: Record<string, string> = { 'x-evro-client': 'web' }) =>
+    app.inject({ method, url, payload, headers: { host: 'evro.example', ...headers } });
+  afterAll(() => app.close());
+
+  it('answers the app at any address, and nothing else', async () => {
+    expect((await call('GET', '/api/config')).json()).toMatchObject({ hosted: true, ai: { assistant: 'off', speech: 'off' } });
+    expect((await call('GET', '/api/config', undefined, {})).statusCode).toBe(401);
+  });
+  it('has no way to store or read trips, positions and reports', async () => {
+    for (const url of ['/api/events', '/api/incidents']) expect((await call('GET', url)).statusCode, url).toBe(404);
+    for (const url of ['/api/incidents', '/api/sessions', '/api/vehicle/position', '/api/open-in-browser']) expect((await call('POST', url, {})).statusCode, url).toBe(404);
+  });
+  it('leads around the roadblocks that the browser sends, if they are near the trip', async () => {
+    const near = offsetPoint(A, 45, 2000);
+    const res = await call('POST', '/api/routes', { origin: A, destination: B, blocked: [{ ...near, onRoad: true }, { lat: 28.6, lng: 77.2, onRoad: true }] });
+    expect(res.json()).toMatchObject({ closuresAvoided: 1 });
+    expect(asked.at(-1)!.avoid).toHaveLength(1);
+    expect(distanceM(asked.at(-1)!.avoid[0]![0]!, near)).toBeCloseTo(10, 0);
+    expect((await call('POST', '/api/road', { location: near })).json()).toEqual({ road: near });
+  });
+  it('lets the host keep speed limits', async () => {
+    expect((await call('GET', '/api/limits/1/2')).headers['cache-control']).toContain('s-maxage');
+  });
+});
+
 describe('server', () => {
   let db: Db;
   let app: FastifyInstance;

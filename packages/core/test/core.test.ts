@@ -468,6 +468,14 @@ describe('vehicles and places nearby', () => {
       expect(read(`show ${plural}`), plural).toEqual({ kind });
     }
   });
+  it('understands everyday wishes without a language model, as on a phone', () => {
+    expect(read('where can I fix a flat tyre?')).toEqual({ kind: 'tyres' });
+    expect(read('Where can we get petrol')).toEqual({ kind: 'fuel' });
+    expect(read('I am really hungry')).toEqual({ kind: 'food' });
+    expect(read('can we stop at a petrol bunk on the way')).toMatchObject({ command: { name: 'addStops', input: { places: ['a petrol bunk'] } } });
+    expect(read('hide the restaurants')).toMatchObject({ command: { name: 'setMapLayer', input: { layer: 'places', visible: false } } });
+    expect(read('show restaurants')).toEqual({ kind: 'food' });
+  });
   const read = (text: string) => {
     const i = interpret(text, { awaitingConfirmation: false, lastMentionedRoute: null });
     return i.kind === 'command' && i.command.name === 'findNearby' ? i.command.input : i;

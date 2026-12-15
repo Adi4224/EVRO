@@ -1,11 +1,13 @@
-import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { INCIDENT_CATEGORIES, MAX_STOPS, NEARBY_KINDS, offsetPoint, SEVERITIES, soundsLike, VEHICLE_KINDS, VEHICLES, type LatLng, type NearbyPlace, type VehiclePosition } from '@evro/core';
+import { cumulativeDistances, distanceM, locateOnPath, MAX_STOPS, NEARBY_KINDS, offsetPoint, soundsLike, type LatLng, type NearbyPlace } from '@evro/core';
 import type { Ai } from './ai/index.ts';
 import { systemPrompt } from './assistant.ts';
 import type { Config } from './config.ts';
 import { LIMITS_ZOOM, type LimitsProvider, type SentLimit } from './limits.ts';
-import { LOCAL } from './db.ts';
+import { addLocalRoutes } from './local.ts';
+import { LOCAL } from './people.ts';
+import { fromApp, language, latLng, parse, queryPoint, vehicle } from './requests.ts';
 import type { PlacesProvider, RoutingProvider } from './providers/types.ts';
 import type { Store } from './store.ts';
 import { UserError } from './upstream.ts';
@@ -17,42 +19,31 @@ export interface Services {
   limits?: LimitsProvider | null;
   places: PlacesProvider;
   ai: Ai;
-  store: Store;
+  /** Null on a web host, where nothing is stored. */
+  store: Store | null;
   openBrowser?: (url: string) => Promise<void>;
 }
-
-const latLng = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
-const language = z.enum(['en-IN', 'hi-IN']).default('en-IN');
-/** Older pages that are still open do not say what is driven. */
-const vehicle = z.enum(VEHICLE_KINDS).default('ambulance');
-const queryPoint = z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180), lang: language });
-const uuid = z.uuid();
 
 /** A 60 m square. Enough to rule out one stretch of road and nothing else. */
 const smallSquare = (p: LatLng) => [45, 135, 225, 315, 45].map((bearing) => offsetPoint(p, bearing, 42));
 
-function parse<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
-  const result = schema.safeParse(value);
-  if (result.success) return result.data;
-  throw new UserError(400, 'invalid', result.error.issues.map((i) => `${i.path.join('.') || 'request'}: ${i.message}`).join('; '));
-}
-
-/**
- * Local mode has no sign-in, so every request acts as the local driver. Other
- * websites cannot send this header, so they cannot use the server.
- */
-function actor(req: FastifyRequest): string {
-  if (req.headers['x-evro-client'] === 'web') return LOCAL.driver;
-  throw new UserError(401, 'unknown_client', 'This request did not come from the EVRO app.');
+/** Roadblocks that could matter for a trip, as the database would choose them: 50 km around it, closed for 10 m on a road and 30 m beside one. */
+function closuresNear(blocked: (LatLng & { onRoad: boolean })[], stops: LatLng[]): LatLng[][] {
+  const along = cumulativeDistances(stops);
+  return blocked
+    .filter((b) => (locateOnPath(stops, along, b)?.offsetM ?? distanceM(stops[0]!, b)) < 50_000)
+    .map((b) => [0, 90, 180, 270, 0].map((bearing) => offsetPoint(b, bearing, b.onRoad ? 10 : 30)));
 }
 
 export function buildApp({ config, routing, limits = null, places, ai, store, openBrowser }: Services): FastifyInstance {
   const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 4 * 1024 * 1024 });
 
-  // Without sign-in, only this computer may use the server. Checking the host name
+  // On your own computer there is no sign-in, so only this computer may use the server. Checking the host name
   // also stops other websites from reaching it through a disguised address.
   app.addHook('onRequest', async (req, reply) => {
     reply.headers({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN', 'referrer-policy': 'strict-origin-when-cross-origin' });
+    // On a web host there is nothing private to reach, but only the app itself may use it.
+    if (!store) return fromApp(req);
     const host = (req.headers.host ?? '').replace(/:\d+$/, '');
     if (host !== 'localhost' && host !== '127.0.0.1') throw new UserError(403, 'local_only', 'This server only answers requests from this computer.');
   });
@@ -65,41 +56,14 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
     return reply.status(500).send({ error: 'internal', message: 'Something went wrong on the server. Its log has the details.' });
   });
 
-  // ---------------------------------------------------------------- Live updates
-
-  const listeners = new Set<(event: string, data: unknown) => void>();
-  const broadcast = (event: string, data: unknown) => listeners.forEach((send) => send(event, data));
-  const vehicles = new Map<string, VehiclePosition>();
-
-  app.get('/api/events', (req, reply) => {
-    reply.hijack();
-    reply.raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
-    const send = (event: string, data: unknown) => reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    send('ready', {});
-    send('ai', ai.status);
-    for (const v of vehicles.values()) if (Date.now() - Date.parse(v.at) < 60_000) send('vehicle', v);
-    listeners.add(send);
-    const beat = setInterval(() => reply.raw.write(': still here\n\n'), 20_000);
-    req.raw.on('close', () => { clearInterval(beat); listeners.delete(send); });
-  });
-  app.addHook('preClose', async () => listeners.clear());
-  ai.onChange((status) => broadcast('ai', status));
-
   // ---------------------------------------------------------------- Setup
-
-  // Claude's preview window blocks the microphone and GPS, so it offers this. The address is always this app's own.
-  app.post('/api/open-in-browser', async (req) => {
-    actor(req);
-    if (!openBrowser) throw new UserError(501, 'unavailable', 'This server cannot open a browser.');
-    await openBrowser(`http://localhost:${config.port}`);
-    return { ok: true };
-  });
 
   app.get('/api/config', async () => ({
     profile: config.profile,
     capabilities: routing.capabilities,
     google: config.profile === 'google' && config.google ? { browserKey: config.google.browserKey, mapId: config.google.mapId } : null,
     ai: ai.status,
+    hosted: store === null,
   }));
 
   // ---------------------------------------------------------------- Places
@@ -136,11 +100,14 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
         || (a.driveSeconds ?? Infinity) - (b.driveSeconds ?? Infinity) || a.distanceM - b.distanceM);
   });
 
-  app.get('/api/limits/:x/:y', async (req): Promise<SentLimit[]> => {
+  app.get('/api/limits/:x/:y', async (req, reply): Promise<SentLimit[]> => {
     const index = z.coerce.number().int().min(0).max(2 ** LIMITS_ZOOM - 1);
     const { x, y } = parse(z.object({ x: index, y: index }), req.params);
     if (!limits) throw new UserError(404, 'unavailable', 'This map version has no speed limits.');
-    return limits.tile(x, y);
+    const roads = await limits.tile(x, y);
+    // A web host has no folder to keep them in, but its cache can.
+    if (!store) reply.header('cache-control', 'public, max-age=3600, s-maxage=2592000');
+    return roads;
   });
 
   // ---------------------------------------------------------------- Routes
@@ -154,10 +121,13 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
       awayFrom: z.array(latLng).max(4).default([]),
       // Answer "no route" instead of routes through a roadblock.
       mustAvoid: z.boolean().default(false),
+      // Roadblocks kept in the browser. Used only on a web host, because this computer has its own list.
+      blocked: z.array(latLng.extend({ onRoad: z.boolean() })).max(50).default([]),
     }), req.body);
-    const { simulated, awayFrom, mustAvoid, ...rest } = body;
-    const closures = routing.capabilities.excludeAreas
-      ? await store.closures(actor(req), [body.origin, ...body.via.map((v) => v.location), body.destination], simulated) : [];
+    const { simulated, awayFrom, mustAvoid, blocked, ...rest } = body;
+    fromApp(req);
+    const stops = [body.origin, ...body.via.map((v) => v.location), body.destination];
+    const closures = !routing.capabilities.excludeAreas ? [] : store ? await store.closures(LOCAL.driver, stops, simulated) : closuresNear(blocked, stops);
     const avoid = [...closures, ...(routing.capabilities.excludeAreas ? awayFrom.map(smallSquare) : [])];
     try {
       return { routes: await routing.computeRoutes({ ...rest, avoid }), closuresAvoided: closures.length, closuresUnavoidable: false };
@@ -170,12 +140,10 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
 
   // Where a vehicle on this stretch of road can turn off.
   app.post('/api/junctions', async (req) => {
-    actor(req);
+    fromApp(req);
     const { location } = parse(z.object({ location: latLng }), req.body);
     return { junctions: await routing.junctions?.(location) ?? [] };
   });
-
-  // ---------------------------------------------------------------- Incidents
 
   /** A report must not wait long for this. Without an answer, a wider area is closed. */
   const roadAt = (location: LatLng) => Promise.race([
@@ -183,87 +151,10 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
     new Promise<null>((r) => { setTimeout(r, 3000, null).unref(); }),
   ]);
 
-  app.get('/api/incidents', async (req) => store.incidents(actor(req)));
-
-  app.post('/api/incidents', async (req, reply) => {
-    const body = parse(z.object({
-      id: uuid, category: z.enum(INCIDENT_CATEGORIES), severity: z.enum(SEVERITIES).default('moderate'),
-      description: z.string().trim().max(1000).nullable().default(null), location: latLng,
-      affectedRoad: z.string().trim().max(200).nullable().default(null), simulated: z.boolean().default(false), blocksRoad: z.boolean().default(false),
-      // The place was taken from a route, so it is on a road already.
-      onRoad: z.boolean().default(false),
-      observedAt: z.iso.datetime().refine((t) => Date.parse(t) < Date.now() + 60_000, 'must not be in the future'),
-    }), req.body);
-    const { onRoad, ...report } = body;
-    const incident = await store.report(actor(req), { ...report, road: !body.blocksRoad ? null : onRoad ? body.location : await roadAt(body.location) });
-    broadcast('incident', incident);
-    return reply.status(201).send(incident);
-  });
-
-  app.post('/api/incidents/:id/change', async (req) => {
-    const { id } = parse(z.object({ id: uuid }), req.params);
-    const { to } = parse(z.object({ to: z.enum(['blocked', 'open', 'cleared']) }), req.body);
-    const there = to === 'blocked' ? (await store.incidents(actor(req))).find((i) => i.id === id)?.location : undefined;
-    const incident = await store.change(actor(req), id, to, there ? await roadAt(there) : null);
-    if (!incident) throw new UserError(404, 'not_found', 'That incident no longer exists.');
-    broadcast('incident', incident);
-    return incident;
-  });
-
-  // ---------------------------------------------------------------- Trips
-
-  app.post('/api/sessions', async (req, reply) => {
-    const body = parse(z.object({
-      id: uuid, preference: z.enum(['fastest', 'shortest', 'least_congested', 'most_reliable', 'emergency_priority']),
-      simulated: z.boolean(), vehicle, origin: latLng, destination: latLng,
-      destinationPlaceId: z.string().max(300).nullable(), destinationLabel: z.string().max(200).nullable(),
-      options: z.array(z.object({
-        rank: z.number().int().min(0), path: z.array(latLng).min(2), distanceM: z.number().min(0), durationS: z.number().min(0), score: z.unknown(),
-      })).max(6),
-    }), req.body);
-    await store.startSession(actor(req), { ...body, provider: routing.id });
-    return reply.status(201).send({ id: body.id });
-  });
-
-  app.post('/api/sessions/:id/events', async (req) => {
-    const { id } = parse(z.object({ id: uuid }), req.params);
-    const body = parse(z.object({
-      kind: z.enum(['started', 'route_selected', 'deviated', 'recalculated', 'alternative_suggested', 'alternative_accepted', 'alternative_declined', 'stop_reached', 'stops_changed', 'arrived', 'cancelled']),
-      location: latLng.nullable().default(null), incidentId: uuid.nullable().default(null), details: z.record(z.string(), z.unknown()).default({}),
-    }), req.body);
-    await store.logEvent(actor(req), id, body);
-    return { ok: true };
-  });
-
-  // A last position can arrive after the end of its trip. It must not bring the vehicle back.
-  const ended = new Set<string>();
-  app.post('/api/sessions/:id/end', async (req) => {
-    const { id } = parse(z.object({ id: uuid }), req.params);
-    const body = parse(z.object({ status: z.enum(['arrived', 'cancelled']), distanceM: z.number().min(0), durationS: z.number().min(0) }), req.body);
-    await store.endSession(actor(req), id, body);
-    ended.add(id);
-    vehicles.delete(LOCAL.vehicle);
-    broadcast('vehicle_gone', { vehicleId: LOCAL.vehicle });
-    return { ok: true };
-  });
-
-  app.post('/api/vehicle/position', async (req) => {
-    const body = parse(z.object({
-      sessionId: uuid.nullable(), location: latLng, accuracyM: z.number().min(0), headingDeg: z.number().min(0).lt(360).nullable(),
-      speedMps: z.number().min(0).nullable(), at: z.iso.datetime(), simulated: z.boolean(), vehicle,
-    }), req.body);
-    const user = actor(req);
-    if (body.sessionId && ended.has(body.sessionId)) return { ok: true };
-    // Practice positions are shown live but never stored with real ones.
-    if (!body.simulated) await store.savePosition(user, body);
-    const position: VehiclePosition = {
-      vehicleId: LOCAL.vehicle, callSign: `${VEHICLES[body.vehicle].label} 1`, kind: body.vehicle, location: body.location, headingDeg: body.headingDeg,
-      speedMps: body.speedMps, at: body.at, simulated: body.simulated,
-    };
-    vehicles.set(position.vehicleId, position);
-    broadcast('vehicle', position);
-    return { ok: true };
-  });
+  if (store) addLocalRoutes(app, { store, ai, port: config.port, provider: routing.id, roadAt, openBrowser });
+  else {
+    app.post('/api/road', async (req) => ({ road: await roadAt(parse(z.object({ location: latLng }), req.body).location) }));
+  }
 
   // ---------------------------------------------------------------- Assistant
 
@@ -282,7 +173,7 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
   });
 
   app.post('/api/speech', async (req) => {
-    actor(req);
+    fromApp(req);
     if (!ai.speech) throw new UserError(503, 'no_speech', ai.status.speech === 'starting' ? 'Speech recognition is still starting.' : 'Speech recognition is not set up on this computer.');
     const body = parse(z.object({ wav: z.base64().max(2_000_000), near: latLng.nullable().default(null), names: z.array(z.string().max(100)).max(20).default([]), quick: z.boolean().default(false) }), req.body);
     const wav = Buffer.from(body.wav, 'base64');

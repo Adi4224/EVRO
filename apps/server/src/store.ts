@@ -1,7 +1,8 @@
 import type {
   Incident, IncidentCategory, LatLng, ResolutionStatus, Route, RoutePreference, Severity, VehicleKind, VerificationStatus,
 } from '@evro/core';
-import { LOCAL, type Db, type Query } from './db.ts';
+import type { Db, Query } from './db.ts';
+import { LOCAL } from './people.ts';
 
 const INCIDENT = `
   select i.id, i.category, i.severity, i.description, i.affected_road, i.source, i.is_simulated,

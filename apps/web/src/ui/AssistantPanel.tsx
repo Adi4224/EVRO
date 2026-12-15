@@ -11,6 +11,7 @@ export function AssistantPanel() {
   const chat = useApp((s) => s.chat);
   const thinking = useApp((s) => s.thinking);
   const model = useApp((s) => s.config?.ai.assistant ?? 'off');
+  const hosted = useApp((s) => s.config?.hosted === true);
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -34,7 +35,7 @@ export function AssistantPanel() {
           <div className="chat-start">
             <p>Ask by typing, or press the microphone and speak.</p>
             <ul>{EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => void ask(x)}>{x}</button></li>)}</ul>
-            {model !== 'ready' && <p className="note">{model === 'starting' ? 'The language model is starting. Simple commands already work.' : 'Simple commands work. To speak freely, run "npm run setup-ai" once and restart EVRO.'}</p>}
+            {model !== 'ready' && <p className="note">{model === 'starting' ? 'The language model is starting. Simple commands already work.' : hosted ? 'The online version understands set phrases like these. Free conversation works in the version on your computer.' : 'Simple commands work. To speak freely, run "npm run setup-ai" once and restart EVRO.'}</p>}
           </div>
         )}
         {chat.map((m) => (

@@ -12,6 +12,8 @@ export interface AppConfig {
   google: { browserKey: string; mapId: string } | null;
   /** The language model and speech recognition, which may still be starting. */
   ai: { assistant: AiState; speech: AiState };
+  /** On a web host. Reports then stay in this browser, and trips are not recorded. */
+  hosted: boolean;
 }
 export type AiState = 'off' | 'starting' | 'ready' | 'failed';
 
