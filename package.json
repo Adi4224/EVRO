@@ -1,0 +1,25 @@
+{
+  "name": "evro",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node apps/server/src/index.ts --dev",
+    "build": "npm run build -w @evro/web",
+    "start": "npm run build && node apps/server/src/index.ts",
+    "setup-ai": "node scripts/setup-ai.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

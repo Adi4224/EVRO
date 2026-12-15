@@ -1,0 +1,109 @@
+{
+ "authority": "Visakhapatnam City Police",
+ "inForceFrom": "2026-12-01",
+ "source": {
+  "title": "City police fix new speed limits on major roads to prevent accidents",
+  "publisher": "The Hans India",
+  "date": "2026-12-09",
+  "url": "https://www.thehansindia.com/news/cities/visakhapatnam/city-police-fix-new-speed-limits-on-major-roads-to-prevent-accidents-1149657"
+ },
+ "notes": [
+  "Lines are encoded polylines with 5 decimals, traced on OpenStreetMap.",
+  "cityRoads is the limit for all other municipal roads. It applies inside every ring of \"area\": the municipal corporation and the district.",
+  "Left out: NH 26 from Mopada to RK Township (60), because its ends could not be placed. Stretches with 40 are covered by cityRoads."
+ ],
+ "cityRoads": 40,
+ "area": [
+  "}|{jBm}pyN`LwQvUdBdIqG`BnJ~H}LvItEFkHzP|A`NoN~j@jH~J}yAfb@|EvHqbAiKst@pXaiAnTeXgv@oFe_@sVhLu|@z~@kDu]aGkg@_bAs\\{CqAlE_n@sO^uPvKtAaB}Lif@iCgHwXtQkv@}SuHlHy_@dbBuNvc@~B~HfUic@bWdHhGxm@OxLcLi@aa@|\\iU`Oi@h@cHt]cDnVfFrDwFmHw_@xMyfBnU_C~x@rKvl@~c@rd@Xx{@`l@voAgHtyDhj@_xAssHyh@y|@kObJoTcP{nByyFcl@qU{`@m_AeLeBin@ccAmnBxzFw_@t[}cBsOi|@is@rh@qs@hX?hgBikClW_QumAibCmd@wJ_aAuaC{d@yPin@sv@sa@gJk}@xBq_@wOuV}i@_Fh@rKcH_UnBuAgLfGU{ZeJyb@mq@q}@s`Cqa@km@_KkF_SzRgm@i@cs@_j@wWl@oViVmOmB__Cw~DeNgH_NxIiRaDgg@}YerBcyBapAki@{fAHk@zP}YjSc}@kNeiAeeAskAk{Bme@cN_r@wu@eRwF{T`IeSt`@qe@oAsPvIyOxYf`@jDgJdIeFpi@qr@fG}CjIaP}SlYyHZqGmTwMk_@oBkv@dZsI_H_RhUfDtTiYlLsIfj@lc@p^jFxWn\\vBdC_Nnw@lf@zP{GhAiVlH`GnJmEhNeq@|HaDlk@rZzv@aCyBbp@nc@fiA~JlAfK|cAbsBtPbA~jAmOaD{Lt\\xXjYjVx}A~cA~zAe[vs@|ShXv@td@jJ|Lzu@va@~g@zIp`@}HhNrItW_Bf]_[x|@z\\vp@dj@|^pJ~CcGi@p~Bal@|l@cf@j}@Md}Cq{ArVeYiTiSzFo@xv@dHnOaLrX|EnF{IhbAf\\zgBrv@wKdbCObrAdRdx@t[tSvc@bh@iYvn@pCpDfLw_@jmAlE|Q`V_@tYxPjfBbSbLr[fChr@sZfXmTvv@mRhCfDvMbKn@aCvg@xd@v_@b_AaLtTlSfm@k@lv@z]pe@z^mmA|kBbN~Tfd@rD`MwE|y@vXoTpUbVjQqNfAwCfOzZfFap@dKJbSmS|W~Jl]b[lLVtPiXp]wK`w@cP|WeHq@bE||@gIfbB`o@bAk[nr@jPjDlQ}HvtB~_@",
+  "qm~jBikgzNbz@wa@nGuk@k\\}X_@y_AxYsC~DuUn]hDnNyFuB{Z~JeOoHg]`OtMhBkGnRnAThL|y@`UxHxNtc@_CfC{g@hJdAjSjV`SDjtD|rBrx@tBna@fZ~`@Pp~GvbA_xAssHyh@y|@kObJoTcP{nByyFcl@qU{`@m_AeLeBme@k~@aNJaz@}~@xs@nz@i_@tV{Ffc@gJ_BbDwP{JgEmD~OeJwD`CmR{o@av@`f@oVoc@`SiGqCsr@_|A{a@iHqKuMuz@}yBea@iLcu@i{@wd@eBy^mQ`G`R}NzJbFtd@qH~c@qDnKeBgIySdLsNv}@yFcCxJsv@}VpNv@rIem@~NnIxt@eKrAoCsU{OjMmFsBx@vKyLsHfU_e@wGjKuLYgDqOrF}Lx[jB~WaY|p@gTWqHc~@nFeHcKk^nAD_Ihb@sJ`Z`On|@}EBa^fBrc@|KuBC{fAya@wSf`@so@~GWim@k@oJ}H|GlLpN`EwQp[yQsXxKoG_UnBuAgLfGU{ZeJyb@mq@q}@s`Cqa@km@_KkF_SzRgm@i@cs@_j@wWl@oViVmOmB__Cw~DeNgH_NxIiRaDgg@}YerBcyBapAki@{fAHk@zP}YjS{w@oKmnAahAclAy{B}d@uM_r@wu@eRwF{d@~Hej@iTe|AcyBmxBg{EyU_Qib@ex@ke@~c@rEf_@yNtRlMh}@vJnG_Btn@nNnx@e\\tj@ip@fA?`IkS~@uFpm@tFtT`OfJlInw@f}ApDcKvrA~JqAfIo]b`@}Tp~@vFhRic@hO`n@ek@l\\cHkIs`@pc@fDtTiYlLsIfj@_Z~Bok@zd@mROcAzMiQnEoXh_@{a@kBgMki@aNlFsrAiKg@qb@os@}Vwd@r@k[tPoo@^oKha@{G`lCaaAyLuz@ug@{Nl@_[oOiW}@{RhKoe@uG`c@~b@dIr]}L~xAhEnIo`@vnA}n@mIEro@lq@be@jm@cGaKdv@|_@~Sm@hk@nbA|sAtw@`NeS`s@uO`NzArIjUYf_@of@vQhNnVk]baAoC|Hlk@kWlTuCraBn\\hIvd@cn@vD|HaZ`c@RvZ_j@rNpBxk@vW`Avg@|UPhPtw@vEnf@hXh_@`ZhQlh@tg@yJhdBv{@nCraAtVpn@x|@sy@vn@pFtWwViEol@_P{RrmAstAnGv`@~c@vh@~Xzx@puAvPq@pF|^|S`|@rDpKpLrA|a@wNdc@ia@JqFjJ|BlYdj@jCxiAx[lGup@bUb_@haAhTeGtUzG`Dma@tgA^pWpj@p@wQvaCzr@xPlaC_Dls@~FluCGl`AgPdPle@t`@fBpQgIwAoHjs@}Ub{Brg@vNnDnOrVdSsEnaAhV|Zbu@sI`XxZ~OuKrmAzHxG~jAaId\\`NgN`ME|Yxc@fS"
+ ],
+ "stretches": [
+  {
+   "name": "NH 16, Marripalem to Kurmannapalem and Kommadi",
+   "kmh": 50,
+   "lines": [
+    "mkxkBoqw{NjA?hCOrKyAlHa@`EArJv@zMTdE`@hRbDnANrLn@jC\\bBl@bAh@rF|DlBdAhBh@`BVvM|@xDFfEW`K_AtKUlBBfF\\hP`CbBT|BJ|@CzBc@p@Y~AmAxFmGvD_Hd@i@rAaAtPsGrDcAdCK|ANx@R|At@t@p@p@~@l@nAb@xBzBnUj@nBtCpGb@f@x@l@tB~@zAPbH?v@F~Bj@dAl@v@v@vL`RzN|PrCnClHxEvBfBvFbH|@zAr@rB|B`OnAvC|AdB~BrAxA`@|QzBvPvCxI~@fTpArGVt@JjAb@vAhAn@jA^dBZ~DNp@Xp@b@RhBb@zAPzU|BnCf@tAj@`Az@`@p@lE|J|BpEp@dAfN`OdArAP`@vC`C",
+    "o`hkBmt_{NiBw@sDeCu@C[My@eBkQ{MaB}Bm@uAW{@yAqIWqBQkD^}_@RsB`@gBjIkZrOgr@x@qBnEmItG{KzJySbMkUv@mBf@kC@gUFyGp@qErC_MPgC}@kS_BsFqBkFcIoKqA{B_@gAsN_g@e@eFUeG?gDNqA\\mAhAcClBuBbCaBvBkBxAqBRi@|EsR|FqNdDmJN{@D{@AmEO{JaBwPs@qDgAaCgCcDuF}FkEaFaCyE{EwKgAsAy@c@iCo@mZyCwBi@o@[KWo@sGSeAeAgBwAcAm@Ys@KoGSyN}@uNoAoPyCcS}BmBk@_BaA}AcBgAwBe@uBiBsLs@uBk@cAiGaIaBuAgImFqCmC}NaQsL{QsAmAgAe@yA]{BG}E@{AQoAa@mAu@eAgAuCoGg@oB_CsU[kBo@yAa@i@eAaAwAs@q@QaBQ_B@wAVsTdImBdBwDbH{FlG}@r@yAv@uA\\gBJeCQmRoCaGa@{KNeQpA_EHwEOcJu@uEaAoBiAmFyDsAm@}Bu@cRqAiRcD{Gi@eKUyLy@sIV}CXeIhAcDV}@C",
+    "{p}jBafazNjD}Mj@aDFoBO_DqEec@CqDdAgLHyC]yDkIqi@sAqHYmBCaDdEeqBbCoy@?aDOeC]wCmH_XS}AIiCLmBd@oCfH}Zp@iDPeECaGDoCPuAXcAb@eAn@eAbBeBb@_@`FyBhAm@j@i@lAkBZy@Z{AJoBQsCU_AoDcK]wC?eDf@gNHuHGsFa@{JXA",
+    "c`}jB}oyzNcD{CyA{@iD_BQU",
+    "qihkBm|_{NMh@UT",
+    "_mhkBu|_{N@s@NQ",
+    "q}fkBqop{NpA~D^vBjAzLNvBV`OEhBM|@[hAmIlS_BjF}DbPi@lA}@lAk@j@yF`EiAxAo@hAa@nA[rAOvBXxIb@bF^~AhF|PbFrQ|@zBlAlBtExFbBjCjCnHv@pCLx@r@~O?lCSnAqC`Mo@jEGb[KfCq@nCkNjWiJ`SuGzK}EbJm@zAm@pBkNzn@_DjLmBdGoAjF]nBIrAc@h_@TdEdAbH~@zDlAfC|B~BdE|C`IhF^N\\GZPr@vA`FhD|@ZxKvAzBf@zBhApCrBhAnAz@xAn@tAlg@xrAdAhD|Hx`@j@tArUhb@rDzFbCnB|Aj@tBRrA@|j@cEzToBp^mCj~@xBpCKnSiBpCGbCThBf@|LpEbEdBlBdAdB~AnD|FjAfCp@rCJvAD`D{@~bAKjDYbDkChMQbAWxCg@vq@kB`a@AlBNnElBrXVjHBrFGxHi@hN@bDHhAt@dDhC|GVhANfA@fCk@|C_ApBm@z@{BdB}EzBsA|@}AnBa@fAW`AUjC@pJUlD{@lE}GvYe@pCOlBHbCTzAvG~U`@zB\\fF?bDqA~d@_@vIoExzBBvCPtBbGj^~CxS\\vDExCcAjL?jDrEjc@H|CItBOdAgEzP",
+    "wa}jBi`rzNeBmWK_DvB{i@\\om@h@gEjCoM\\kDfA{hAKuDu@cDgByDiCaEoBoBeG_D[AoOoFoBWaBGqIj@eKfAeEJe}@yB}_BhMkDEy@O}Am@_Ak@sAmA{AqB{X_g@k@iBwIkc@mVgp@_Peb@oAkCs@eA}AaBkBkAeCmAwBc@iKuA"
+   ]
+  },
+  {
+   "name": "NH 16, Kommadi to Anandapuram",
+   "kmh": 60,
+   "lines": [
+    "uxflBed|{NhEpE~CbB`Cv@n@Hfx@HdCLbDr@nPvHvOxGdMrGpJnE~PnFzFtCjCpBpDrD`CzDfElIx@lA|@x@~AdAnC~@zGn@jTvAjSdBlFr@zd@jLxDp@nGn@fCh@nBn@jAh@~IfFrBp@tB\\dCJ|ZRvD[vHeA~DUn`@fAbEZ`AZ|CdAtKnFtBr@tBT",
+    "{lxkB_qw{N{BYwBo@uMmGuC}@_E[o[cAeDEmCLgJnAyDXoUKuFM}BQ}Bk@s@YiMcHiDy@uKoAuIoBa]yIuFs@cSgB}ZuBuB_@cDuAeB{AcAwAgEkIcC}DqCwCwGsE{DaBcOqEuJqEcMsGyNiGkQcI_Du@aCMsd@CqFb@o@Pq@|@Dp@_@h@c@Da@QQa@@e@R[\\K`@BZZ",
+    "qxelBwv{{NmAn@YXg@~@Ox@"
+   ]
+  },
+  {
+   "name": "NH 16 bypass, Rajapulova to Pinagadi through Pendurthi",
+   "kmh": 80,
+   "lines": [
+    "y}qlBwlc|NdO~@pDGvDg@n]eHtCcAtOqGzDuAjEeA|[oG",
+    "{_nlBkmd|N}HhAwOxCyHbBiEhAmDlAwMvFuC`AoSjE_IzA_Ed@qDFcOcA",
+    "aellBskd|NjSbOpOtM`H~EbCpAhDbBjDxAfFdBl`@rL~CdA`GpC|CzBhCnCnA~AbChEtAjD|@zCbLbg@pXrqARtALdCKvBwBzKc@pD@bDj@pDj@bBp@nAf@x@jAhA`CrAxJ`ExB~AdBxB`AxBj@bCtFj^`VrkB`@xD\\zH^n[HtBCpEfA|y@`@tHdAzJnBjKvHd\\lF|Y`ArD|@lBd@p@jN~NzAdCz@bCz@`FvF|l@p@lDx@vBfa@fz@z@xBfAxDzCbOdAxCvAjCvBdCzC|BhAl@nM~ErDdBxE~CfCvBhs@pw@hVzW`C~C|AzCrUxn@dFtPjKha@`AzCpBzDjWha@rCtFfAlDfApFdDpNdIlYXtBLpDO|Cq@tD_AhCgPf^sAhE{@hEi@dFI`G^xHj@tDl@nCtA`Ev@fBjVdc@tBjEr@lBz@zChA`HjBpYn@pDz@fCjAzBtMjQ`CtDfBjDbBtDnPbb@rArC~CtEpAxArBjB~\\tT|BtBhAbBf@jAv@nCvB`KbRt~@",
+    "yyukBofszN{Gq]eFwVkG_Zu@gCi@kAcA_B}BsBa]yTaEaEcD{EwAsCgN}]{BmF]uAi@kAcEyGmMeQmA_C}@gC]_Bk@_FQs@y@gNk@mGs@uD{@wCu@qBsBiEmVkc@uAcDkA{DgAyGW_FCqCHaEb@kF~@{EhAsDjQi`@`@iAt@yDRsDGgC[qB{GsUkBmHiD_P}AeFaCqEmWka@uBaEcAeDgK{`@{BaIkBwFcUum@k@sA_BmC{AsBkVwWga@ed@yRaT{CaC_DkBcQ{G_DcBsCcCuBoC}AiDi@aBcDeP}AyEga@mz@gAkC}@gEaG_n@c@mCo@uBs@_BmAiB_NaN{AgCi@cBmGe^{Ha\\sA}G{@wFu@oJU}GgAcw@SqEDwFSuTWgIg@_GmWiqBeEeXi@aCaA{BcByB{AkAqL_FeCeBm@o@{AgC_@y@a@}A[eCCwDJeAnCaONeCYaEwXwqAeLag@y@yCuAiDcAqBaAwAsEiFwCuByFqC{CcAqGiBg_@mLuD}AeDaB{EqCiE}CqOyMkSaO"
+   ]
+  },
+  {
+   "name": "Beach Road, Rushikonda to Bheemunipatnam",
+   "kmh": 50,
+   "lines": [
+    "w`pkBao|{Ny@m@{I_DaCkBaBs@{MuBqIcAyBa@}@e@c@}@yBcHaCwI}@aBe@e@aE{BaO_NuK}GmJqJiI_JuK{IyU}SiAoAiCuEoEuGwB}ByEcDqWsOqKmJ{AgAw@a@}EgBmDyBgD_BiNeIqEgBqCc@gIJ}VhAeDXuB\\aAXaF~B{@j@o@n@yBdDqA|AeBnA}CbBcAv@{HpKWv@mArFgA~Cs@vAcA`AeAd@a@HsB@sL}AsA_@iAi@{N}JcGeF{FoDiHyFgYcNyA{AsGqJuFqDyEqDwKkKiCsCuCsEiF}JgKwN{IwPcAeCuBkGmWqf@yFaOgCeJ}@q@{CgBk@q@fFzCn@n@bC~IvF|NvWbg@|BbHr@`BxItPtKlOfGhLnCxDvNpN`E|CpGfEdG~I~AdBpAt@xVtLrH|FtFlDdGfFxNzJjAh@`AVbLxAtBBz@Or@[`AaAr@qArA}DbAaFXw@bHsJ~@_AvEiCl@g@`AaAhDaFn@i@nHqD`Dm@bGg@hXeAdFAnB`@xEjBbOjIbQpIjBrAzKtJ~WxOtEdDzAdBzDpFhD|FnEpEfV`TbFzDvUjVdKrGfObNrDrB~@x@~@lBlF|Qt@xAfBf@vH|@~PrClAd@lB|Ax@d@~DxAnBf@z@d@",
+    "w_dlBwpi|NoKQUQyCwE[MuGq@iCEqCJu@PgDrAoCrA",
+    "w_dlBwpi|NHvAZv@r@`@lDt@fBl@`EnEr@b@tIpBf@Nh@\\~@VdAF`Dl@pJ|ClBbAzC|B"
+   ]
+  },
+  {
+   "name": "BRTS road, Pendurthi to Baji Junction",
+   "kmh": 50,
+   "lines": [
+    "}qhkBor~zNkBdPoAfHm@lBiC|EqDfGiHjJeC~By@l@{BfAaHxBsIv@oYpAgGFwTGyCLmCKwF@oOLoDN{GAmJNwKz@aCFcDZmLd@oFl@{GbA{v@lMyMdCyH`Aq`@`H}Cv@kg@jI{FpAoCX}GdAgLpBiHxAgDX_M|AqVrBsI~AwGvAIHOEJSLN",
+    "qznkBue|zNaGX}O|Bi\\jFuf@nI_KxAoT~D",
+    "s}wkBm}yzNx@O",
+    "q{wkBw}yzNiAb@",
+    "qznkBue|zN`RcA`Hi@lHOf`@[fl@GhM_@nMo@nJkAdGqBpDmBzCaDlF_HzAaCdFuJ`AeDjAcHfBwO",
+    "w}wkBg~yzN~@C",
+    "{vwkBw_zzNrJsBpKiAtRcBdP}Bv~AoX",
+    "e{wkBo~yzNrFyAvH{AvXcC~Gw@fJuAdE}@dD_@~PyCbDw@rEi@dc@}HhScD`SuD`\\iFdVgE`n@qJzYwApGi@pGOhCOjq@SlDKjDJjNAtEObY{AtEq@`FaBbEsBjBcB~AkBtFmHvAaCbDgGz@eCx@eDp@gEz@eJj@_D"
+   ]
+  },
+  {
+   "name": "BRTS road, Hanumanthawaka to Adavivaram",
+   "kmh": 60,
+   "lines": [
+    "avjkBaxr{NcBrAw@|@eC~C}AjC",
+    "}zlkBuum{Nn@wE]wA?s@xEmc@~@aGT]gA`HwEjc@@p@Xz@@\\q@zE",
+    "{plkBgno{NXW",
+    "avokBygc{Na@o@_AeMg@{CUi@MiAMqDa@uB_BgEuBqDu@qB]}A_@cDS}DN{DXoAf@mApAmBdBuAlDgBlAcApAcBtA_Cp@gBf@aBj@oCf@cA~D}FxNyRbNgVhGyMzBqDjMkQbCyD`CaFjCgHfE{IxU{i@zA{D\\kCAiBeAgHmBqZ?cDv@}GTwFReJh@yKtDuTtAoMxAiK|@aKpEmXfDaN`DuKr@kBjA_CjCmE",
+    "_wokBygc{NCo@",
+    "kzokBk|c{Ng@uH]gBoAmD{CyFaAuDq@}IB}AR{A|@iCjAaBdA}@rEiC~@y@zAkBpBwDh@wAdAiEx@eBtH_KnByC`GeItC{EzHoNpDwHhFoJvOwTbDoGnb@}aAt@eCPyBAeAaAaH_AeMi@aO?eC",
+    "gekkBqbr{NaFxQgA`GcDlS{@jJ_BbLoAlMoDvRWjCe@xK[lMu@rH",
+    "swjkBmvr{NaF~Fk@`AaBhEgH|V_E`WE|AwDfX[rFu@pFoC`Ne@~Cq@hNYfOq@jFClBh@|Op@|JVvBh@rCNfBEhC]pBoB`FcR`c@eBtEwBjEmI~QoGlKoHvJsCrEgKnSgJdPsTlZ_CrHu@pBwA`C{BnCyHvEmAfB{@vCQpDt@rIXtAt@vB|CrFdB|F\\xHd@lCb@vD^pGT\\"
+   ]
+  },
+  {
+   "name": "Port Road, Convent Junction to Sheela Nagar",
+   "kmh": 60,
+   "lines": [
+    "wickBmoj{Nr@fC~AhHRrAH~BIjDuCxVE`CvA`ZjAvZIbMe@tEuAlFo@|AuN`XiApCq@hCQtB@nBt@hFvAxCnFvIx@vBn@lCRnANxBBrDK~CHp@?rAeDdx@QxHFjDNvBd@rBfAzCnAbChCxCx@n@db@~TzArAp@tAd@h@TRt@P",
+    "mzckBquyzN@mBn@uR^mBb@iAr@gAvAmAdQmL|GmFtEgCf[cT~@eAl@aAd@wALaB?oAiFigAcAaFwA{D",
+    "_{akBkg_{Nc@@USA_@RY\\AVRB^QX",
+    "qzakBei_{N\\f@hBpJLlAjFzeAAvCa@~BaAfBmBhB_Z`SgEdDaFtCgSbNkB~Ai@|@a@lASnAy@dV",
+    "m|ckB}uyzNf@g@Xy@",
+    "wyckBoyyzNTl@l@h@",
+    "w|akBwg_{NsEsEm]eR_FyCcA}@{AgBuAwBwAaDaAmGOkCBoD~DoaA\\eAIsHQ}B[sBo@{Bu@mB}FcJo@{Aw@oDSeC?eABiAV}At@qA|A}DhM{UrAyCrAgF^wCFkBAsAQkASyEP_HC}CkCwg@CwB\\eEr@sEhAkKFsCa@iEeByIc@iAk@AQQGY",
+    "keckBm_j{NaCaLM{A",
+    "iickBooj{Nh@z@VfAhBlJP~A?vCUtCaC~QOtB?zAxCnp@FfFj@pKRrC~BhNv@tBfCrFKLOGO[BM_CeFo@iB}EeW",
+    "yxbkBove{NPA",
+    "wickBmoj{N_@j@"
+   ]
+  }
+ ]
+}
