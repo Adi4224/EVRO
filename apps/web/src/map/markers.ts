@@ -133,6 +133,7 @@ export function markersFor(scene: Scene): MarkerSpec[] {
     list.push({ ...base, key: `stop:${id}`, at: location, z: 8, html: `<span class="stop-pin${done ? ' is-done' : ''}">${number}</span>`, label: `Stop ${number}${driving ? '' : '. Drag to move it.'}`, drag: driving ? null : `via:${id}` });
   }
   if (scene.draft) list.push({ ...base, key: 'draft', at: scene.draft, z: 11, anchor: 'bottom', html: DRAFT, label: 'New report. Drag to move it.', drag: 'draft' });
+  if (scene.heldUpAt) list.push({ ...base, key: 'held-up', at: scene.heldUpAt, z: 12, html: '<span class="held-up">?</span>', label: 'Where the ride was held up' });
   if (scene.me) {
     list.push({
       ...base, key: driving ? 'me:driving' : 'me', at: scene.me.location, z: 10, headingDeg: scene.me.headingDeg, moveMs: scene.stepMs,

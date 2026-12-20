@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  explainRide, lostTo, offsetPoint, packTrace, readPointLog, RideDetector, rideDistanceM, rideParts, unpackTrace,
-  type LatLng, type MatchedPart, type RidePoint, type RoadStretch,
+  answerFor, explainRide, judgeRules, lostTo, mergeAnswers, offsetPoint, packTrace, readPointLog, RideDetector, rideDistanceM, rideParts, unpackTrace, withAnswer,
+  type LatLng, type MatchedPart, type RidePoint, type RiderAnswer, type RoadStretch, type SlowSpot,
 } from '../src/index.ts';
 
 const HOME = { lat: 17.74, lng: 83.23 };
@@ -174,5 +174,42 @@ describe('why a ride was slow', () => {
   it('gives nothing for a ride that is on no road', () => {
     const points = drive([to(900)]);
     expect(explainRide(points, [{ pieces: [], along: [] }])).toMatchObject({ pieces: [], slow: [] });
+  });
+});
+
+describe('what the rider says about a slow spot', () => {
+  const spot = (second: number, seconds: number, cause: SlowSpot['cause'] = 'traffic'): SlowSpot => ({ cause, from: START + second * 1000, seconds, lengthM: 20, at: HOME, road: null });
+  const jam = spot(100, 60);
+  const light = spot(400, 40, 'signal');
+
+  it('counts before the rule, without changing what the rule said', () => {
+    const answers = withAnswer([], jam, 'signal', 1);
+    expect([lostTo([jam, light], 'traffic', answers), lostTo([jam, light], 'signal', answers)]).toEqual([0, 100]);
+    expect([lostTo([jam, light], 'traffic'), jam.cause]).toEqual([60, 'traffic']);
+  });
+  it('can be changed and taken back, and leaves the other answers alone', () => {
+    let answers = withAnswer(withAnswer([], light, 'signal', 1), jam, 'stop', 2);
+    answers = withAnswer(answers, jam, 'other', 3);
+    expect(answers.map((a) => a.cause)).toEqual(['other', 'signal']);
+    expect(withAnswer(answers, jam, null, 4).map((a) => a.cause)).toEqual(['signal']);
+  });
+  it('still belongs to a spot that new rules draw a little differently, but not to a much longer one', () => {
+    const answers = withAnswer([], jam, 'signal', 1);
+    expect(answerFor(spot(95, 75), answers)?.cause).toBe('signal');
+    expect(answerFor(spot(90, 300), answers)).toBeNull();
+    expect(answerFor(spot(161, 60), answers)).toBeNull();
+  });
+  it('shows how often the rule was right, counting only what was checked', () => {
+    const answers = withAnswer(withAnswer([], jam, 'signal', 1), light, 'signal', 2);
+    expect(judgeRules([jam, light, spot(700, 30)], answers)).toEqual({ answered: 2, right: 1 });
+  });
+  it('keeps the answers from two devices', () => {
+    const before = withAnswer([], light, 'signal', 1);
+    const phone = withAnswer(before, jam, 'stop', 2);
+    const laptop = withAnswer(withAnswer(before, light, 'traffic', 3), spot(700, 30), 'other', 3);
+    const causes = (answers: RiderAnswer[]) => answers.map((a) => a.cause);
+    expect(causes(mergeAnswers(before, phone, laptop))).toEqual(['stop', 'traffic', 'other']);
+    expect(causes(mergeAnswers(before, [], laptop))).toEqual(['traffic', 'other']);
+    expect(causes(mergeAnswers(before, [], before))).toEqual([]);
   });
 });

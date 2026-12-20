@@ -232,7 +232,7 @@ Each entry records a major choice, why it was made, and what it costs. All are f
 
 **How:** [rides.ts](../packages/core/src/rides.ts) holds all rules and knows nothing about phones. [matching.ts](../apps/server/src/matching.ts) asks Valhalla for the roads under a ride. The app sends finished rides to Supabase directly, where row level security gives each account only its own. This replaces "trips are not recorded" in decision 27, but the web server itself still stores nothing.
 
-**Cost:** the positions of a ride pass through the public Valhalla server, as those of every route already do. Few signals are on the map, about 75 around the city, so a crossing with a proper road counts as one too. A jam that ends at such a crossing within three minutes is then taken for a signal.
+**Cost:** the positions of a ride pass through the public Valhalla server, as those of every route already do. Few signals are on the map, about 75 around the city, so a crossing with a proper road counts as one too. A jam that ends at such a crossing within three minutes is then taken for a signal. Riders can therefore say what it really was. Their answers are kept next to the rule's, never in place of them, so that the rule can be judged.
 
 ## 29. The Android app is the web app in a native shell
 

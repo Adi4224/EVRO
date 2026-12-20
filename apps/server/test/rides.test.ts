@@ -140,6 +140,14 @@ describe('rides in the database', () => {
     expect(rows[0]).toMatchObject({ road: 'Beach Road', seconds: 42.5, limit_kmh: null, raised: true, junction: 'signal', entered_at: new Date(start + 5000) });
     expect(await count(ben, 'ride_stretches')).toBe(0);
   });
+  it('takes corrections from the owner only, next to what the rule said', async () => {
+    const correct = (who: string, answers: unknown) => db.asUser(who, (q) => q.query('update public.rides set answers = $1', [JSON.stringify(answers)]));
+    await correct(ann, [{ from: start, to: start + 60_000, cause: 'signal', answeredAt: start }]);
+    await correct(ben, []);
+    const [row] = await db.asUser(ann, async (q) => (await q.query<{ answers: object[]; slow: object[] }>('select answers, slow from public.rides')).rows);
+    expect(row).toMatchObject({ answers: [{ cause: 'signal' }], slow: [] });
+    await expect(correct(ann, { cause: 'signal' })).rejects.toThrow(/check/);
+  });
   it('keeps rides through the clean-up of old positions', async () => {
     await db.asServer((q) => q.query('select public.run_retention()'));
     expect(await count(ann)).toBe(1);

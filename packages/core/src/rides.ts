@@ -350,5 +350,45 @@ export function explainRide(points: readonly RidePoint[], matched: readonly Matc
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
-/** Seconds a ride lost to one cause. */
-export const lostTo = (slow: readonly SlowSpot[], cause: SlowCause) => slow.reduce((sum, s) => (s.cause === cause ? sum + s.seconds : sum), 0);
+// ---------------------------------------------------------------- What the rider says
+
+/** What held a ride up, according to someone who was there. "other" is for example a speed breaker or a broken road. */
+export type AnsweredCause = SlowCause | 'other';
+
+/** It names a time instead of a slow spot, because other rules may draw the spots a little differently. */
+export interface RiderAnswer { from: number; to: number; cause: AnsweredCause; answeredAt: number }
+
+/** An answer belongs to a spot if they share at least half of the longer one. An answer about a short wait says nothing about a long jam around it. */
+export function answerFor(spot: Pick<SlowSpot, 'from' | 'seconds'>, answers: readonly RiderAnswer[]): RiderAnswer | null {
+  const ms = spot.seconds * 1000;
+  const sharedMs = (a: RiderAnswer) => Math.min(spot.from + ms, a.to) - Math.max(spot.from, a.from);
+  return answers.filter((a) => sharedMs(a) * 2 >= Math.max(ms, a.to - a.from)).sort((a, b) => sharedMs(b) - sharedMs(a))[0] ?? null;
+}
+
+/** Gives a spot this answer in place of an earlier one. Null takes the answer back. */
+export function withAnswer(answers: readonly RiderAnswer[], spot: Pick<SlowSpot, 'from' | 'seconds'>, cause: AnsweredCause | null, answeredAt: number): RiderAnswer[] {
+  const others = answers.filter((a) => !answerFor(spot, [a]));
+  return cause ? [...others, { from: spot.from, to: spot.from + spot.seconds * 1000, cause, answeredAt }].sort((a, b) => a.from - b.from) : others;
+}
+
+/** Puts the answers given on this device since `before` on top of those given elsewhere. */
+export function mergeAnswers(before: readonly RiderAnswer[], here: readonly RiderAnswer[], elsewhere: readonly RiderAnswer[]): RiderAnswer[] {
+  const without = (list: readonly RiderAnswer[], other: readonly RiderAnswer[]) => list.filter((a) => !other.some((b) => sameAnswers([a], [b])));
+  return without(here, before).reduce<RiderAnswer[]>(
+    (all, a) => withAnswer(all, { from: a.from, seconds: (a.to - a.from) / 1000 }, a.cause, a.answeredAt),
+    without(elsewhere, without(before, here)),
+  );
+}
+
+export const sameAnswers = (a: readonly RiderAnswer[], b: readonly RiderAnswer[]) =>
+  a.length === b.length && a.every((x, i) => x.from === b[i]!.from && x.to === b[i]!.to && x.cause === b[i]!.cause);
+
+/** How many slow spots were answered, and for how many of those the rule had said the same. */
+export function judgeRules(slow: readonly SlowSpot[], answers: readonly RiderAnswer[]): { answered: number; right: number } {
+  const pairs = slow.flatMap((s) => { const a = answerFor(s, answers); return a ? [a.cause === s.cause] : []; });
+  return { answered: pairs.length, right: pairs.filter(Boolean).length };
+}
+
+/** Seconds a ride lost to one cause. The rider's answer counts before the rule's. */
+export const lostTo = (slow: readonly SlowSpot[], cause: SlowCause, answers: readonly RiderAnswer[] = []) =>
+  slow.reduce((sum, s) => ((answerFor(s, answers)?.cause ?? s.cause) === cause ? sum + s.seconds : sum), 0);

@@ -1,4 +1,4 @@
-import type { ExplainedRide, PackedTrace, RidePoint, VehicleKind } from '@evro/core';
+import type { ExplainedRide, PackedTrace, RiderAnswer, RidePoint, VehicleKind } from '@evro/core';
 
 /** Rides on this device. They stay here until their owner deletes them, sent or not. */
 
@@ -22,8 +22,10 @@ export interface KeptRide {
   offers: RouteOffer[];
   events: RideEvent[];
   explained: ExplainedRide | null;
-  /** In the team's database, with the explanation made by these rules. */
-  sent: { rules: number | null } | null;
+  /** What the rider said about the slow spots. Missing in rides from before this could be said. */
+  answers?: RiderAnswer[];
+  /** In the team's database, with the explanation made by these rules and these answers. */
+  sent: { rules: number | null; answers?: RiderAnswer[] } | null;
 }
 
 /** The ride under way, saved in pieces so that a reload or a crash loses a few seconds at most. */
@@ -66,5 +68,9 @@ export const closeLive = (ride: KeptRide | null, keep: LivePiece[]) => run('read
 
 export const allRides = () => run<KeptRide[]>('readonly', (s) => s.rides.getAll() as IDBRequest<KeptRide[]>);
 export const getRide = (id: string) => run<KeptRide | undefined>('readonly', (s) => s.rides.get(id) as IDBRequest<KeptRide | undefined>);
-export const putRide = (ride: KeptRide) => run('readwrite', (s) => void s.rides.put(ride));
+/** Changes a ride in one step, so that two changes at the same moment both last. A ride that was deleted meanwhile does not come back. */
+export const changeRide = (id: string, change: (ride: KeptRide) => KeptRide) => run<void>('readwrite', (s) => {
+  const found = s.rides.get(id) as IDBRequest<KeptRide | undefined>;
+  found.onsuccess = () => { if (found.result) s.rides.put(change(found.result)); };
+});
 export const removeRide = (id: string) => run('readwrite', (s) => void s.rides.delete(id));

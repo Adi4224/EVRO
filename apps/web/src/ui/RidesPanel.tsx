@@ -1,15 +1,19 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronDown, CloudCheck, LogOut, MapPinOff, Smartphone, Trash2, X } from 'lucide-react';
-import { formatClock, formatDistance, formatDuration, lostTo, VEHICLE_KINDS, VEHICLES, type SlowCause, type VehicleKind } from '@evro/core';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Check, ChevronDown, CloudCheck, LogOut, MapPinOff, Smartphone, Trash2, X } from 'lucide-react';
+import {
+  answerFor, formatClock, formatDistance, formatDuration, judgeRules, lostTo, VEHICLE_KINDS, VEHICLES,
+  type AnsweredCause, type SlowCause, type SlowSpot, type VehicleKind,
+} from '@evro/core';
 import { mapControl } from '../map/control.ts';
 import { signIn, signOut } from '../services/account.ts';
 import { locate } from '../services/location.ts';
 import { recorder } from '../services/native.ts';
-import { deleteRide, loadOtherRides, setRideVehicle } from '../services/rides.ts';
+import { answerSlowSpot, deleteRide, loadOtherRides, setRideVehicle } from '../services/rides.ts';
 import { notify, set, setRecordRides, useApp, type RideSummary } from '../state.ts';
 import { IconButton, Switch } from './common.tsx';
 
-const CAUSE: Record<SlowCause, string> = { traffic: 'Traffic', signal: 'Signal or crossing', stop: 'Stop' };
+const CAUSE: Record<AnsweredCause, string> = { traffic: 'Traffic', signal: 'Signal or crossing', stop: 'Stop', other: 'Something else' };
+const GUESS: Record<SlowCause, string> = { traffic: 'traffic', signal: 'a signal or crossing', stop: 'a stop' };
 const failed = (e: unknown) => notify(e instanceof Error ? e.message : 'That did not work.', 'problem');
 
 export function RidesPanel({ onClose }: { onClose: () => void }) {
@@ -19,6 +23,7 @@ export function RidesPanel({ onClose }: { onClose: () => void }) {
   const record = useApp((s) => s.recordRides);
   useEffect(() => { void loadOtherRides(); }, [person]);
   const waiting = person ? list.filter((r) => !r.sent).length : 0;
+  const judged = list.map((r) => judgeRules(r.slow ?? [], r.answers)).reduce((a, b) => ({ answered: a.answered + b.answered, right: a.right + b.right }), { answered: 0, right: 0 });
 
   return (
     <section className="panel-scroll panel-body" aria-label="Rides">
@@ -27,6 +32,7 @@ export function RidesPanel({ onClose }: { onClose: () => void }) {
       {list.length > 0 && (
         <>
           <p className="rides-total"><strong>{list.length === 1 ? '1 ride' : `${list.length} rides`}</strong>{formatDistance(list.reduce((sum, r) => sum + r.distanceM, 0))} in all</p>
+          {judged.answered > 0 && <p className="note">EVRO got {judged.right} of {judged.answered} checked {judged.answered === 1 ? 'delay' : 'delays'} right.</p>}
           {waiting > 0 && <p className="note">{problem ?? (waiting === 1 ? '1 ride is on its way to the team database.' : `${waiting} rides are on their way to the team database.`)}</p>}
           <ul className="rides">{list.map((r) => <Ride key={r.id} ride={r} />)}</ul>
         </>
@@ -108,7 +114,7 @@ function Ride({ ride }: { ride: RideSummary }) {
   const [open, setOpen] = useState(false);
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
-  const lost = (cause: SlowCause) => lostTo(ride.slow ?? [], cause);
+  const lost = (cause: SlowCause) => lostTo(ride.slow ?? [], cause, ride.answers);
   const minutes = (['traffic', 'signal'] as const).filter((c) => lost(c) >= 30).map((c) => `${formatDuration(lost(c))} ${c === 'traffic' ? 'in traffic' : 'at signals'}`);
   const work = (doing: Promise<void>) => { setBusy(true); void doing.catch(failed).finally(() => setBusy(false)); };
 
@@ -122,17 +128,7 @@ function Ride({ ride }: { ride: RideSummary }) {
       </button>
       {open && (
         <div className="ride-more">
-          {ride.slow && ride.slow.length > 0 && (
-            <ul className="slow-spots">
-              {[...ride.slow].sort((a, b) => b.seconds - a.seconds).slice(0, 8).map((s) => (
-                <li key={s.from}>
-                  <button type="button" onClick={() => { mapControl.current?.focus(s.at, 16); set((x) => (x.sheet === 'high' ? { sheet: 'mid' } : {})); }}>
-                    <i className={`is-${s.cause}`} /><span>{CAUSE[s.cause]}{s.road && ` on ${s.road}`}</span><span>{s.seconds < 60 ? `${s.seconds} s` : formatDuration(s.seconds)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {ride.slow && ride.slow.length > 0 && <SlowSpots ride={ride} slow={ride.slow} />}
           <label className="field">Vehicle
             <select className="select" value={ride.vehicle} disabled={busy} onChange={(e) => work(setRideVehicle(ride, e.target.value as VehicleKind))}>
               {VEHICLE_KINDS.map((k) => <option key={k} value={k}>{VEHICLES[k].label}</option>)}
@@ -151,12 +147,71 @@ function Ride({ ride }: { ride: RideSummary }) {
   );
 }
 
+const FEW = 8;
+
+/** Where the ride was held up, the longest first. A tap shows the place and asks what it was. */
+function SlowSpots({ ride, slow }: { ride: RideSummary; slow: SlowSpot[] }) {
+  const [asked, setAsked] = useState<number | null>(null);
+  const [all, setAll] = useState(false);
+  const longest = [...slow].sort((a, b) => b.seconds - a.seconds);
+  const ask = (s: SlowSpot) => {
+    if (asked === s.from) { setAsked(null); return; }
+    setAsked(s.from);
+    mapControl.current?.focus(s.at, 16);
+    set((x) => (x.sheet === 'high' ? { sheet: 'mid' } : {}));
+  };
+  return (
+    <div>
+      <ul className="slow-spots">
+        {longest.slice(0, all ? undefined : FEW).map((s) => {
+          const answer = answerFor(s, ride.answers);
+          const cause = answer?.cause ?? s.cause;
+          return (
+            <li key={s.from}>
+              <button type="button" className="slow-spot" aria-expanded={asked === s.from} onClick={() => ask(s)}>
+                <i className={`is-${cause}`} />
+                <span>{CAUSE[cause]}{s.road && ` on ${s.road}`}{answer && <Check size={15} aria-label="checked by you" />}</span>
+                <span>{s.seconds < 60 ? `${s.seconds} s` : formatDuration(s.seconds)}</span>
+              </button>
+              {asked === s.from && <Question ride={ride} spot={s} answer={answer?.cause ?? null} />}
+            </li>
+          );
+        })}
+      </ul>
+      {!all && longest.length > FEW && <button type="button" className="text-button" onClick={() => setAll(true)}>Show all {longest.length} delays</button>}
+    </div>
+  );
+}
+
+/** Only someone who was there knows. Tapping the rule's own answer confirms it, and tapping the chosen one again takes it back. */
+function Question({ ride, spot, answer }: { ride: RideSummary; spot: SlowSpot; answer: AnsweredCause | null }) {
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    set({ heldUpAt: spot.at });
+    // On a phone, the panel gets lower to show the map. The question has to stay in view.
+    const watch = new ResizeObserver(() => box.current?.scrollIntoView({ block: 'nearest' }));
+    watch.observe(box.current!.closest('.panel-scroll')!);
+    return () => { watch.disconnect(); set({ heldUpAt: null }); };
+  }, [spot.from]);
+  const choose = (cause: AnsweredCause) => {
+    setBusy(true);
+    void answerSlowSpot(ride, spot, cause === answer ? null : cause).catch(failed).finally(() => setBusy(false));
+  };
+  return (
+    <div className="slow-answer" role="group" aria-label="What held you up?" ref={box}>
+      <p>At {formatClock(new Date(spot.from))}. EVRO took this for {GUESS[spot.cause]}. What was it?</p>
+      <div>{(['traffic', 'signal', 'stop', 'other'] as const).map((c) => <button key={c} type="button" className="chip" aria-pressed={answer === c} disabled={busy} onClick={() => choose(c)}>{CAUSE[c]}</button>)}</div>
+    </div>
+  );
+}
+
 /** The ride from start to end, with the time it was held up. The line below says the same in words. */
 function TimeStrip({ ride }: { ride: RideSummary }) {
   const whole = ride.endedAt - ride.startedAt;
   return (
     <svg className="time-strip" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">
-      {ride.slow?.map((s) => <rect key={s.from} className={`is-${s.cause}`} x={((s.from - ride.startedAt) / whole) * 1000} width={Math.max(5, (s.seconds * 1e6) / whole)} height="10" />)}
+      {ride.slow?.map((s) => <rect key={s.from} className={`is-${answerFor(s, ride.answers)?.cause ?? s.cause}`} x={((s.from - ride.startedAt) / whole) * 1000} width={Math.max(5, (s.seconds * 1e6) / whole)} height="10" />)}
     </svg>
   );
 }

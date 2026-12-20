@@ -3,7 +3,7 @@ import {
   rankRoutes, scoreRoute, VEHICLE_KINDS, VEHICLES,
   type BaseStyle, type Command, type GpsFix, type Incident, type IncidentCategory, type Language, type Limit, type LatLng,
   type MapProfile, type NavProgress, type NearbyKind, type NearbyPlace, type Overlay, type PlaceSuggestion, type ProviderCapabilities, type Route, type RoutePreference,
-  type ScoredRoute, type Severity, type SlowSpot, type VehicleKind, type VehiclePosition,
+  type ScoredRoute, type Severity, type RiderAnswer, type SlowSpot, type VehicleKind, type VehiclePosition,
 } from '@evro/core';
 import type { PhoneAllows } from './services/native.ts';
 
@@ -86,6 +86,8 @@ export interface RideSummary {
   distanceM: number;
   /** Null until the roads under it have been looked up. */
   slow: SlowSpot[] | null;
+  /** What the rider said about them. */
+  answers: RiderAnswer[];
   /** It is in the team's database. */
   sent: boolean;
   /** Recorded on another device. */
@@ -146,6 +148,8 @@ export interface State {
   /** Record every ride without being asked. */
   recordRides: boolean;
   rides: { recordingSince: number | null; list: RideSummary[]; problem: string | null };
+  /** Where a recorded ride was held up, while EVRO asks what it was. */
+  heldUpAt: LatLng | null;
   /** What the phone app may do in the background. Null in a browser. */
   phoneAllows: PhoneAllows | null;
 
@@ -210,6 +214,7 @@ export const useApp = create<State>()(() => ({
   person: null,
   recordRides: saved.get('recordRides', ['on', 'off'], 'on') === 'on',
   rides: { recordingSince: null, list: [], problem: null },
+  heldUpAt: null,
   phoneAllows: null,
   origin: null,
   via: [],

@@ -27,6 +27,8 @@ export interface Scene {
   incidents: Incident[];
   focusedIncidentId: string | null;
   draft: LatLng | null;
+  /** Where a recorded ride was held up. */
+  heldUpAt: LatLng | null;
   me: { location: LatLng; headingDeg: number; accuracyM: number; driving: boolean; simulated: boolean } | null;
   others: VehiclePosition[];
   /** Time between position updates, so movement can be smoothed over it. */

@@ -36,7 +36,7 @@ function useScene(): Scene | null {
     dark: s.dark, base: s.base, threeD: s.threeD, stops, overlays: s.overlays, capabilities: s.config.capabilities, routes, passedM: nav?.progress?.alongM ?? 0,
     origin: s.origin?.location ?? null, destination: s.destination?.location ?? null, incidents, focusedIncidentId: s.focusedIncidentId,
     nearby: s.nearby?.status === 'ready' ? s.nearby : null,
-    draft: s.draft?.location ?? null, me, others, stepMs: nav?.simulated ? SIMULATION_TICK_MS : 1000, picking: s.pick !== null,
+    draft: s.draft?.location ?? null, heldUpAt: s.heldUpAt, me, others, stepMs: nav?.simulated ? SIMULATION_TICK_MS : 1000, picking: s.pick !== null,
   };
 }
 

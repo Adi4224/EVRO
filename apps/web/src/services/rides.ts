@@ -1,6 +1,6 @@
 import {
-  encodePolyline, explainRide, packTrace, RIDE_OVER_MS, RideDetector, rideDistanceM, rideParts, SLOW_RULES, speedOf, unpackTrace,
-  type GpsFix, type MatchedPart, type RidePoint, type Route, type VehicleKind,
+  encodePolyline, explainRide, mergeAnswers, packTrace, RIDE_OVER_MS, RideDetector, rideDistanceM, rideParts, sameAnswers, SLOW_RULES, speedOf, unpackTrace, withAnswer,
+  type AnsweredCause, type ExplainedRide, type GpsFix, type MatchedPart, type RiderAnswer, type RidePoint, type Route, type SlowSpot, type VehicleKind,
 } from '@evro/core';
 import { get, notify, set, useApp, type RideSummary } from '../state.ts';
 import { database } from './account.ts';
@@ -160,11 +160,11 @@ const rowOf = (r: KeptRide) => ({
 });
 const explanationOf = (r: KeptRide) => ({ rules: r.explained?.rules ?? null, stretches: r.explained?.pieces ?? null, slow: r.explained?.slow ?? null });
 
-async function explain(ride: KeptRide): Promise<KeptRide> {
+async function explain(ride: KeptRide): Promise<ExplainedRide> {
   const points = unpackTrace(ride.trace);
   const matched: MatchedPart[] = [];
   for (const part of rideParts(points)) matched.push(await api.matchRide(part.map((p) => p.location), ride.vehicle));
-  return { ...ride, explained: explainRide(points, matched) };
+  return explainRide(points, matched);
 }
 
 const mine = (r: KeptRide) => r.owner === null || r.owner === get().person?.id;
@@ -181,7 +181,12 @@ export async function catchUp(): Promise<void> {
       let ride = await store.getRide(id);
       if (!ride || !mine(ride)) continue;
       if (ride.explained?.rules !== SLOW_RULES) {
-        try { await keep(ride = await explain(ride)); } catch (e) { if (e instanceof ApiError && e.code === 'offline') return; }
+        try {
+          const explained = await explain(ride);
+          await store.changeRide(id, (r) => ({ ...r, explained }));
+        } catch (e) { if (e instanceof ApiError && e.code === 'offline') return; }
+        ride = await store.getRide(id);
+        if (!ride) continue;
       }
       await send(ride);
     }
@@ -195,22 +200,28 @@ export async function catchUp(): Promise<void> {
   }
 }
 
-/** A ride that was deleted while it was being worked on must not come back. */
-async function keep(ride: KeptRide): Promise<void> {
-  if (await store.getRide(ride.id)) await store.putRide(ride);
-}
-
 async function send(ride: KeptRide): Promise<void> {
   const { person } = get();
   const db = person && await database();
   if (!db) return;
   const rules = ride.explained?.rules ?? null;
-  if (ride.sent && ride.sent.rules === rules) return;
-  const { error } = ride.sent
-    ? await db.from('rides').update(explanationOf(ride)).eq('id', ride.id)
-    : await db.from('rides').upsert(rowOf(ride), { onConflict: 'id', ignoreDuplicates: true });
-  if (error) throw new Error(navigator.onLine ? `Rides could not be sent. ${error.message}` : 'Rides are sent when the connection returns.');
-  await keep({ ...ride, owner: person.id, sent: { rules } });
+  const answers = ride.answers ?? [];
+  const done = async ({ error }: { error: { message: string } | null }, sent: KeptRide['sent']) => {
+    if (error) throw new Error(navigator.onLine ? `Rides could not be sent. ${error.message}` : 'Rides are sent when the connection returns.');
+    await store.changeRide(ride.id, (r) => ({ ...r, owner: person.id, sent }));
+  };
+  let { sent } = ride;
+  if (!sent) await done(await db.from('rides').upsert(rowOf(ride), { onConflict: 'id', ignoreDuplicates: true }), sent = { rules });
+  if (sent.rules !== rules) await done(await db.from('rides').update(explanationOf(ride)).eq('id', ride.id), sent = { ...sent, rules });
+  const before = sent.answers ?? [];
+  if (sameAnswers(before, answers)) return;
+  // Others may have been given on another device since.
+  const there = await db.from('rides').select('answers').eq('id', ride.id).maybeSingle();
+  await done(there, sent);
+  const all = mergeAnswers(before, answers, (there.data as Pick<Row, 'answers'> | null)?.answers ?? []);
+  await done(await db.from('rides').update({ answers: all }).eq('id', ride.id), sent);
+  // An answer given while this was on its way stays, and is sent next.
+  await store.changeRide(ride.id, (r) => ({ ...r, answers: mergeAnswers(answers, r.answers ?? [], all), sent: { rules, answers: all } }));
 }
 
 // ---------------------------------------------------------------- The list
@@ -218,7 +229,7 @@ async function send(ride: KeptRide): Promise<void> {
 /** The rides on this device, and those this account recorded on other devices. */
 export async function refresh(): Promise<void> {
   const here = (await store.allRides().catch(() => [] as KeptRide[])).filter(mine).map((r): RideSummary => ({
-    id: r.id, vehicle: r.vehicle, startedAt: r.startedAt, endedAt: r.endedAt, distanceM: r.distanceM, slow: r.explained?.slow ?? null, sent: r.sent !== null,
+    id: r.id, vehicle: r.vehicle, startedAt: r.startedAt, endedAt: r.endedAt, distanceM: r.distanceM, slow: r.explained?.slow ?? null, answers: r.answers ?? [], sent: r.sent !== null,
   }));
   const known = new Set(here.map((r) => r.id));
   // Without a person there are no other devices to know about.
@@ -226,14 +237,22 @@ export async function refresh(): Promise<void> {
   set((s) => ({ rides: { ...s.rides, list: [...here, ...elsewhere].sort((a, b) => b.startedAt - a.startedAt) } }));
 }
 
-interface Row { id: string; vehicle: VehicleKind; started_at: string; ended_at: string; distance_m: number; slow: RideSummary['slow'] }
+interface Row { id: string; vehicle: VehicleKind; started_at: string; ended_at: string; distance_m: number; slow: RideSummary['slow']; answers: RiderAnswer[] }
 
 export async function loadOtherRides(): Promise<void> {
   const db = get().person && await database();
   if (!db) return;
-  const { data } = await db.from('rides').select('id, vehicle, started_at, ended_at, distance_m, slow').order('started_at', { ascending: false }).limit(500);
+  const before = await store.allRides().catch(() => [] as KeptRide[]);
+  const { data } = await db.from('rides').select('id, vehicle, started_at, ended_at, distance_m, slow, answers').order('started_at', { ascending: false }).limit(500);
   if (!data) return;
-  set((s) => ({ rides: { ...s.rides, list: (data as Row[]).map((r) => ({ id: r.id, vehicle: r.vehicle, startedAt: Date.parse(r.started_at), endedAt: Date.parse(r.ended_at), distanceM: r.distance_m, slow: r.slow, sent: true, elsewhere: true })) } }));
+  // A ride with the phone may have been corrected on a computer. Answers that were given here in the meantime are newer and stay.
+  for (const old of before) {
+    const row = (data as Row[]).find((r) => r.id === old.id);
+    if (!row || !old.sent || (sameAnswers(old.answers ?? [], row.answers) && old.vehicle === row.vehicle)) continue;
+    await store.changeRide(old.id, (r) => (r.sent && sameAnswers(r.answers ?? [], r.sent.answers ?? []) && sameAnswers(r.answers ?? [], old.answers ?? []) && r.vehicle === old.vehicle
+      ? { ...r, vehicle: row.vehicle, answers: row.answers, sent: { ...r.sent, answers: row.answers } } : r));
+  }
+  set((s) => ({ rides: { ...s.rides, list: (data as Row[]).map((r) => ({ id: r.id, vehicle: r.vehicle, startedAt: Date.parse(r.started_at), endedAt: Date.parse(r.ended_at), distanceM: r.distance_m, slow: r.slow, answers: r.answers, sent: true, elsewhere: true })) } }));
   await refresh();
 }
 
@@ -258,7 +277,22 @@ export async function setRideVehicle(ride: RideSummary, vehicle: VehicleKind): P
     const { error } = await (await needsDatabase()).from('rides').update({ vehicle }).eq('id', ride.id);
     if (error) throw new Error('The vehicle could not be changed. Check your connection, then try again.');
   }
-  const kept = await store.getRide(ride.id);
-  if (kept) await store.putRide({ ...kept, vehicle });
+  await store.changeRide(ride.id, (r) => ({ ...r, vehicle }));
   set((s) => ({ rides: { ...s.rides, list: s.rides.list.map((r) => (r.id === ride.id ? { ...r, vehicle } : r)) } }));
+}
+
+/** Keeps what the rider says held them up here. Null takes it back. Without a connection it is sent later. */
+export async function answerSlowSpot(ride: RideSummary, spot: SlowSpot, cause: AnsweredCause | null): Promise<void> {
+  const change = (answers: RiderAnswer[]) => withAnswer(answers, spot, cause, Date.now());
+  if (!ride.elsewhere) {
+    await store.changeRide(ride.id, (r) => ({ ...r, answers: change(r.answers ?? []) }));
+    await refresh();
+    void catchUp();
+    return;
+  }
+  const rides = (await needsDatabase()).from('rides');
+  const { data } = await rides.select('answers').eq('id', ride.id).single();
+  const answers = data && change((data as Row).answers);
+  if (!answers || (await rides.update({ answers }).eq('id', ride.id)).error) throw new Error('Your answer could not be saved. Check your connection, then try again.');
+  set((s) => ({ rides: { ...s.rides, list: s.rides.list.map((r) => (r.id === ride.id ? { ...r, answers } : r)) } }));
 }

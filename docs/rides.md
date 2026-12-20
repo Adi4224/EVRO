@@ -10,6 +10,7 @@ EVRO records every ride by itself. After about 100 varied rides, they are used t
 | Vehicle | The one chosen in EVRO. It can be corrected later under **Rides**. |
 | Routes offered | Each route there was to choose from, with the time it was expected to take, also those nobody drove |
 | What happened | Start, wrong turns, suggested reroutes and the answers to them |
+| Your corrections | What really held you up, where you said so |
 
 Simulated drives are never recorded. Neither is anything from TomTom or Google, because their terms do not allow it.
 
@@ -29,7 +30,20 @@ Small lanes do not count as crossings. They join main roads every 50 m or so, an
 
 The positions are always kept, so these rules can change later. Raise `SLOW_RULES` in [rides.ts](../packages/core/src/rides.ts), and every phone works out its rides again and sends the new result.
 
-**Not known yet:** whether these numbers suit the roads of Visakhapatnam. They were chosen by reasoning and tested on made-up drives. Check the first few real rides under **Rides**, and correct the numbers if a jam is called a signal or the other way round.
+**Not known yet:** whether these numbers suit the roads of Visakhapatnam. They were chosen by reasoning and tested on made-up drives. The corrections below show how often they are right.
+
+## Correcting a label
+
+Only someone who was there knows what held them up. Open a ride under **Rides** and tap a delay. The map marks the place, and EVRO asks what it was: traffic, a signal or crossing, a stop, or something else, such as a speed breaker.
+
+- If EVRO was right, tap the same answer anyway. Only then does it count as checked.
+- Tapping the chosen answer again takes it back.
+
+The list then counts how many of the checked delays EVRO got right. Its own answer is never overwritten: the database keeps it in `slow` and yours in `answers`, so the two can be compared for the paper. An answer belongs to a time, not to an entry in the list, so it stays valid when the rules change.
+
+Answers also work without a connection, on the phone that recorded the ride, and are sent later. Answers from a phone and a computer are put together.
+
+**What this cannot show:** delays that EVRO did not notice at all. They are not in the list.
 
 ## Where rides are kept
 
@@ -63,7 +77,7 @@ The app needs Android 10 or newer and these permissions: location all the time, 
 
 ### Installing the app
 
-Send the file `EVRO-0.1.apk` to the phone and open it there. Android asks once whether the app you opened it with may install apps. The app talks to the online version, so that has to be up to date first.
+Send the newest `EVRO-….apk` from `apps/web/android` to the phone and open it there. Android asks once whether the app you opened it with may install apps. The app talks to the online version, so that has to be up to date first.
 
 Then open EVRO, go to **Rides** and press **Allow**. For location, choose **Allow all the time**.
 
