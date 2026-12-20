@@ -481,6 +481,44 @@ button.trip-facts:hover svg { color: var(--ink); }
 .bars i { width: 5px; border-radius: 3px; background: #45D6A2; transition: height .08s linear; }
 .select { width: 100%; min-height: 44px; padding: 8px 12px 6px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--surface); }
 .voice-test { display: flex; align-items: center; gap: 14px; }
+.text-input { width: 100%; min-height: 44px; padding: 9px 12px 7px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--surface); font-weight: 400; }
+/* ---------- Rides ---------- */
+
+.brand-row { display: flex; align-items: center; gap: 8px; }
+.message:not(.is-problem):has(> .button) { flex-wrap: wrap; }
+.recording { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px 4px; border-radius: 7px; background: var(--surface); box-shadow: var(--low); font-size: .875rem; font-weight: 650; line-height: 1.4; white-space: nowrap; }
+.recording::before { content: ''; width: 9px; height: 9px; margin-top: -2px; border-radius: 50%; background: var(--sign-red); }
+.panel-head .recording { margin-left: 8px; box-shadow: none; background: var(--sunken); }
+.panel-head:has(.recording) .brand-name { visibility: hidden; }
+.sign-in { display: grid; gap: 14px; }
+.signed-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-2); }
+.signed-in > span { min-width: 0; overflow-wrap: anywhere; }
+.signed-in .text-button { flex: none; }
+.rides-total { display: flex; align-items: baseline; gap: 10px; color: var(--ink-2); }
+.rides-total strong { color: var(--ink); font-size: 1.25rem; }
+.rides, .slow-spots { list-style: none; margin: 0; padding: 0; }
+.ride { border-top: 1px solid var(--line); }
+.ride:last-child { border-bottom: 1px solid var(--line); }
+.ride-main { position: relative; display: grid; gap: 7px; width: 100%; padding: 13px 0 11px; }
+.ride-when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.ride-when > span, .ride-lost { color: var(--ink-2); font-size: .9375rem; }
+.ride-lost { padding-right: 28px; }
+.ride-main > svg:last-child { position: absolute; right: 0; bottom: 12px; color: var(--ink-2); }
+.ride-main[aria-expanded='true'] > svg:last-child { rotate: 180deg; }
+.time-strip { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--line); }
+.time-strip .is-traffic { fill: var(--sign-red); }
+.time-strip .is-signal { fill: var(--amber); }
+.time-strip .is-stop { fill: var(--ink-2); }
+.ride-more { display: grid; gap: 14px; padding: 2px 0 14px; }
+.slow-spots button { display: grid; grid-template-columns: 12px 1fr auto; align-items: baseline; gap: 9px; width: 100%; padding: 8px 0 6px; font-size: .9375rem; line-height: 1.35; }
+.slow-spots button:hover span { text-decoration: underline; }
+.slow-spots button > :last-child { font-weight: 650; white-space: nowrap; }
+.slow-spots i { width: 11px; height: 11px; border-radius: 3px; background: var(--ink-2); }
+.slow-spots i.is-traffic { background: var(--sign-red); }
+.slow-spots i.is-signal { background: var(--amber); }
+.ride-where { display: flex; align-items: center; gap: 8px; }
+.text-button.is-delete { color: var(--danger); justify-self: start; }
+
 .models { display: grid; gap: 4px; }
 .models > div { display: flex; justify-content: space-between; gap: 16px; }
 .models dt { color: var(--ink-2); }
@@ -561,6 +599,7 @@ button.marker { cursor: pointer; }
   .over-top { left: 10px; translate: none; width: calc(100% - 76px); top: calc(10px + env(safe-area-inset-top)); justify-items: start; }
   .over-bottom { left: 10px; right: 10px; translate: none; width: auto; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 11; }
   .app:not(.is-navigating):has(.sheet.is-mid) .over-bottom { bottom: calc(52dvh + 10px); }
+  .app:has(.sheet.is-high) .speed { display: none; }
   .is-navigating .over-bottom { bottom: calc(10px + env(safe-area-inset-bottom)); }
   /* An open sheet needs the trip bar's space. Closing the sheet brings it back. */
   .app:has(.sheet) .trip { display: none; }

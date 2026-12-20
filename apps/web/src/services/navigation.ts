@@ -7,7 +7,9 @@ import { raisedOn, tilesAlong, wantLevels } from '../map/levels.ts';
 import { currentIncidents, get, notify, rankedRoutes, selectedRoute, set, useApp, type NavState, type Suggestion } from '../state.ts';
 import { api, ApiError } from './api.ts';
 import { locate, onFix } from './location.ts';
+import { native, recorder } from './native.ts';
 import { measure } from './speed.ts';
+import { noteEvent, noteOffer } from './rides.ts';
 import { calculateRoutes, isDifferent, setStopFromMap, stopCalculating, viaAhead } from './routing.ts';
 import { forget, remember } from './undo.ts';
 import { speak } from './voice.ts';
@@ -36,7 +38,9 @@ const patch = (nav: Partial<NavState>) => set((s) => (s.nav ? { nav: { ...s.nav,
 const record = (kind: string, details: Record<string, unknown> = {}, incidentId: string | null = null) => {
   const nav = get().nav;
   // Losing a log entry must never disturb driving.
-  if (nav) void api.sessionEvent(nav.sessionId, { kind, location: nav.progress?.position ?? null, incidentId, details }).catch(() => undefined);
+  if (!nav) return;
+  if (!nav.simulated) noteEvent(kind, details);
+  void api.sessionEvent(nav.sessionId, { kind, location: nav.progress?.position ?? null, incidentId, details }).catch(() => undefined);
 };
 
 const placeSource = () => (get().config?.profile === 'google' ? 'google' as const : 'openstreetmap' as const);
@@ -72,6 +76,7 @@ export async function startNavigation(): Promise<void> {
     nav: { sessionId, route: chosen.route, original: chosen.route, progress: null, startedAt: Date.now(), simulated, speedFactor: 1, following: true, suggestion: null, arrived: false },
   });
   follow(chosen.route);
+  if (!simulated) noteOffer('start', rankedRoutes(s).slice(0, 6).map(({ route }) => ({ route, following: route === chosen.route })));
 
   void api.startSession({
     id: sessionId, preference: s.preference, simulated, origin: s.origin.location, destination: s.destination.location,
@@ -294,7 +299,10 @@ async function suggestWayRound(nav: NavState): Promise<void> {
     const options = [best, ...(other && isDifferent(other, first.onward) ? [scoreRoute(whole({ ...first, onward: other }), currentIncidents(get()), scoring())] : [])];
     record('alternative_suggested', { why: 'closure', options: options.length });
     // The choice may be made already. The first option keeps its number.
-    if (options.length > 1 && current()) patch({ suggestion: suggestionOf('closure', withDifference(nav, options)) });
+    if (options.length > 1 && current()) {
+      noteChoice('closure', withDifference(nav, options));
+      patch({ suggestion: suggestionOf('closure', withDifference(nav, options)) });
+    }
   } catch (error) {
     if (current()) say(`New routes could not be calculated. ${error instanceof Error ? error.message : ''}`);
   }
@@ -369,7 +377,16 @@ const suggestionOf = (reason: Suggestion['reason'], options: Suggestion['options
   detail: options.length > 1 ? 'Choose one, or say its number.' : 'Choose it, or say yes.',
 });
 
+/** The route being followed is kept with the suggested ones, with the time it still needs. */
+function noteChoice(why: 'closure' | 'faster' | 'asked', options: Suggestion['options']): void {
+  const nav = get().nav;
+  if (!nav?.progress || nav.simulated) return;
+  const now = { ...nav.route, distanceM: nav.progress.remainingM, durationS: nav.progress.remainingS };
+  noteOffer(why, [{ route: now, following: true }, ...options.map(({ route }) => ({ route, following: false }))]);
+}
+
 function offer(reason: 'closure' | 'faster' | 'asked', options: Suggestion['options']): void {
+  noteChoice(reason, options);
   const best = options[0]!;
   const several = options.length > 1;
   patch({ suggestion: suggestionOf(reason, options) });
@@ -473,7 +490,7 @@ export function switchTo(route: Route): void {
   set((s) => ({ routes: [route, ...s.routes.filter((r) => r.id !== route.id)], selectedId: route.id }));
   follow(route);
   patch({ following: true });
-  record('route_selected');
+  record('route_selected', { route: route.id });
   if (before && before !== route) remember('Back on the route from before.', () => { if (get().nav) switchTo(before); });
 }
 
@@ -535,6 +552,10 @@ function simulate(): () => void {
 // ---------------------------------------------------------------- Screen
 
 function keepScreenOn(): () => void {
+  if (native) {
+    void recorder.keepScreenOn({ on: true });
+    return () => void recorder.keepScreenOn({ on: false });
+  }
   let lock: WakeLockSentinel | null = null;
   const acquire = () => {
     if (!document.hidden) void navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => undefined);

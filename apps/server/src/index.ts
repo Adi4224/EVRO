@@ -7,6 +7,7 @@ import { createAi } from './ai/index.ts';
 import { loadConfig, ROOT } from './config.ts';
 import { openDb } from './db.ts';
 import { createLimits } from './limits.ts';
+import { createMatcher } from './matching.ts';
 import { createGazetteer } from './providers/gazetteer.ts';
 import { createGooglePlaces, createGoogleRouting } from './providers/google.ts';
 import { createPhoton } from './providers/photon.ts';
@@ -37,6 +38,7 @@ async function main() {
     store,
     routing: google ? createGoogleRouting(google.serverKey) : createValhalla(config.valhallaUrl),
     limits: google ? null : createLimits(config.valhallaUrl, [resolve(import.meta.dirname, '../data/limits-visakhapatnam.json')], resolve(ROOT, '.data/limits')),
+    matcher: google ? null : createMatcher(config.valhallaUrl),
     places: google ? createGooglePlaces(google.serverKey) : createPhoton(config.photonUrl, createGazetteer(config.overpassUrl, resolve(ROOT, '.data/names'))),
     ai,
     openBrowser,

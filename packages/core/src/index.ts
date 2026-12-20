@@ -13,3 +13,4 @@ export * from './levels.ts';
 export * from './nearby.ts';
 export * from './vehicles.ts';
 export * from './limits.ts';
+export * from './rides.ts';

@@ -1,6 +1,7 @@
-import type { Incident, LatLng, NearbyKind, NearbyPlace, Place, PlaceSuggestion, RoadLimit, Route, Via } from '@evro/core';
+import type { Incident, LatLng, MatchedPart, NearbyKind, NearbyPlace, Place, PlaceSuggestion, RoadLimit, Route, VehicleKind, Via } from '@evro/core';
 import { get, type AppConfig } from '../state.ts';
 import * as kept from './kept.ts';
+import { native, SERVER } from './native.ts';
 
 export class ApiError extends Error {
   readonly code: string;
@@ -13,7 +14,7 @@ export class ApiError extends Error {
 async function request<T>(method: 'GET' | 'POST', path: string, options: { body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(SERVER + path, {
       method,
       signal: options.signal,
       headers: { 'x-evro-client': 'web', ...(options.body !== undefined && { 'content-type': 'application/json' }) },
@@ -31,7 +32,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, options: { body?
 const query = (params: Record<string, string | number | null | undefined>) =>
   new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (v == null ? [] : [[k, String(v)]]))).toString();
 
-const onThisComputer = ['localhost', '127.0.0.1'].includes(location.hostname);
+const onThisComputer = !native && ['localhost', '127.0.0.1'].includes(location.hostname);
 const hosted = () => get().config?.hosted === true;
 const nothing = Promise.resolve();
 
@@ -62,7 +63,10 @@ export const api = {
   report: async (body: kept.NewReport) => (hosted() ? kept.report(body, road) : request<Incident>('POST', '/api/incidents', { body })),
   changeIncident: async (id: string, to: 'blocked' | 'open' | 'cleared') => (hosted() ? kept.change(id, to, road) : request<Incident>('POST', `/api/incidents/${id}/change`, { body: { to } })),
 
-  // Trips are recorded only on your own computer. A web host never learns where you drove.
+  /** The roads under a part of a recorded ride. The server looks them up and keeps nothing. */
+  matchRide: (part: LatLng[], vehicle: VehicleKind) => request<MatchedPart>('POST', '/api/rides/match', { body: { part, vehicle } }),
+
+  // This log of trips exists only on your own computer. Recorded rides are separate, see rides.ts.
   startSession: (body: object) => (hosted() ? nothing : request('POST', '/api/sessions', { body: { ...body, vehicle: get().vehicle } })),
   sessionEvent: (id: string, body: object) => (hosted() ? nothing : request('POST', `/api/sessions/${id}/events`, { body })),
   endSession: (id: string, body: object) => (hosted() ? nothing : request('POST', `/api/sessions/${id}/end`, { body })),

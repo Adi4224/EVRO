@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { MessageSquareText, Moon, Route as RouteIcon, Settings, Sun, TriangleAlert, WifiOff, X } from 'lucide-react';
+import { History, MessageSquareText, Moon, Route as RouteIcon, Settings, Sun, TriangleAlert, WifiOff, X } from 'lucide-react';
 import { isOpen, LANGUAGES, type Language } from '@evro/core';
 import { inPreview, openInBrowser } from '../services/preview.ts';
 import { chooseMicrophone, loadMicrophones } from '../services/voice.ts';
@@ -11,6 +11,7 @@ import { IncidentPanel } from './IncidentPanel.tsx';
 import { MapControls } from './MapControls.tsx';
 import { MapView } from './MapView.tsx';
 import { Gantry, SpeedPlate, SuggestionCard, TripBar } from './Navigation.tsx';
+import { RidesPanel } from './RidesPanel.tsx';
 import { RoutePanel } from './RoutePanel.tsx';
 
 export function App() {
@@ -48,7 +49,7 @@ export function App() {
               {!online && <div className="banner is-offline" role="status"><WifiOff size={17} /><span>{hosted ? 'No connection. Your route and its directions continue.' : 'Connection lost. New routes and reports from others are paused.'}</span></div>}
             </div>
           )}
-          {phone && !navigating && !practice && online && <Brand />}
+          {phone && !navigating && !practice && online && <div className="brand-row"><Brand /><Recording /></div>}
           <Gantry />
           <SuggestionCard />
           {decideOnTop && <ConfirmCard />}
@@ -71,6 +72,12 @@ const Brand = () => (
   <span className="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V6M5.500 11.500 12 5l6.500 6.500" fill="none" stroke="currentColor" strokeWidth="3.800" /></svg>EVRO</span>
 );
 
+/** Shown for as long as a ride is being recorded, so that nobody is recorded without knowing. */
+function Recording() {
+  const on = useApp((s) => s.rides.recordingSince !== null);
+  return on ? <span className="recording" role="status">Recording</span> : null;
+}
+
 const TABS: [Tab, string, typeof RouteIcon][] = [['route', 'Route', RouteIcon], ['incidents', 'Incidents', TriangleAlert], ['assistant', 'Assistant', MessageSquareText]];
 
 function Panel({ phone }: { phone: boolean }) {
@@ -79,21 +86,23 @@ function Panel({ phone }: { phone: boolean }) {
   const navigating = useApp((s) => s.nav !== null);
   const dark = useApp((s) => s.dark);
   const count = useApp((s) => currentIncidents(s).filter(isOpen).length);
-  const [settings, setSettings] = useState(false);
+  const [page, setPage] = useState<'settings' | 'rides' | null>(null);
+  const turnTo = (to: 'settings' | 'rides') => { setPage(page === to ? null : to); if (phone) set({ sheet: 'high' }); };
   // While driving, the map has the whole screen until the panel is asked for.
   if (navigating && sheet === 'low') return null;
 
   const actions = (
     <>
-      <IconButton label={dark ? 'Use light mode' : 'Use dark mode'} onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <Sun size={20} /> : <Moon size={20} />}</IconButton>
-      <IconButton label="Settings" pressed={settings} onClick={() => { setSettings(!settings); if (phone) set({ sheet: 'high' }); }}><Settings size={20} /></IconButton>
+      {!phone && <IconButton label={dark ? 'Use light mode' : 'Use dark mode'} onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <Sun size={20} /> : <Moon size={20} />}</IconButton>}
+      <IconButton label="Rides" pressed={page === 'rides'} onClick={() => turnTo('rides')}><History size={20} /></IconButton>
+      <IconButton label="Settings" pressed={page === 'settings'} onClick={() => turnTo('settings')}><Settings size={20} /></IconButton>
     </>
   );
   return (
     <aside className={`panel${phone ? ` sheet is-${sheet}` : ''}`} aria-label="Controls">
       {phone && <SheetHandle sheet={sheet} closes={navigating} />}
-      {!phone && <header className="panel-head"><Brand /><span className="brand-name">Emergency Vehicle Route Optimization</span>{actions}{navigating && <IconButton label="Close and return to navigation" onClick={() => set({ sheet: 'low' })}><X size={21} /></IconButton>}</header>}
-      {settings ? <SettingsPanel onClose={() => setSettings(false)} /> : (
+      {!phone && <header className="panel-head"><Brand /><Recording /><span className="brand-name">Emergency Vehicle Route Optimization</span>{actions}{navigating && <IconButton label="Close and return to navigation" onClick={() => set({ sheet: 'low' })}><X size={21} /></IconButton>}</header>}
+      {page === 'settings' ? <SettingsPanel onClose={() => setPage(null)} /> : page === 'rides' ? <RidesPanel onClose={() => setPage(null)} /> : (
         <>
           <div className="tab-row">
           <nav className="tabs" aria-label="Sections">

@@ -3,8 +3,9 @@ import {
   rankRoutes, scoreRoute, VEHICLE_KINDS, VEHICLES,
   type BaseStyle, type Command, type GpsFix, type Incident, type IncidentCategory, type Language, type Limit, type LatLng,
   type MapProfile, type NavProgress, type NearbyKind, type NearbyPlace, type Overlay, type PlaceSuggestion, type ProviderCapabilities, type Route, type RoutePreference,
-  type ScoredRoute, type Severity, type VehicleKind, type VehiclePosition,
+  type ScoredRoute, type Severity, type SlowSpot, type VehicleKind, type VehiclePosition,
 } from '@evro/core';
+import type { PhoneAllows } from './services/native.ts';
 
 export interface AppConfig {
   profile: MapProfile;
@@ -14,6 +15,8 @@ export interface AppConfig {
   ai: { assistant: AiState; speech: AiState };
   /** On a web host. Reports then stay in this browser, and trips are not recorded. */
   hosted: boolean;
+  /** Where people sign in and rides are sent. Null where none is set up. */
+  account: { url: string; key: string } | null;
 }
 export type AiState = 'off' | 'starting' | 'ready' | 'failed';
 
@@ -74,6 +77,21 @@ export interface NavState {
   arrived: boolean;
 }
 
+/** A recorded ride, without its positions. */
+export interface RideSummary {
+  id: string;
+  vehicle: VehicleKind;
+  startedAt: number;
+  endedAt: number;
+  distanceM: number;
+  /** Null until the roads under it have been looked up. */
+  slow: SlowSpot[] | null;
+  /** It is in the team's database. */
+  sent: boolean;
+  /** Recorded on another device. */
+  elsewhere?: boolean;
+}
+
 export type GpsStatus = 'off' | 'asking' | 'ok' | 'weak' | 'denied' | 'unavailable' | 'insecure';
 
 export interface State {
@@ -122,6 +140,14 @@ export interface State {
 
   gps: { status: GpsStatus; fix: GpsFix | null; message: string | null };
   nav: NavState | null;
+
+  /** Who is signed in. */
+  person: { id: string; email: string } | null;
+  /** Record every ride without being asked. */
+  recordRides: boolean;
+  rides: { recordingSince: number | null; list: RideSummary[]; problem: string | null };
+  /** What the phone app may do in the background. Null in a browser. */
+  phoneAllows: PhoneAllows | null;
 
   tab: Tab;
   pick: PickTarget | null;
@@ -181,6 +207,10 @@ export const useApp = create<State>()(() => ({
   practice: saved.get('practice', ['on', 'off'], 'off') === 'on',
   language: saved.get<Language>('language', ['en-IN', 'hi-IN'], 'en-IN'),
   vehicle: saved.get<VehicleKind>('vehicle', VEHICLE_KINDS, 'ambulance'),
+  person: null,
+  recordRides: saved.get('recordRides', ['on', 'off'], 'on') === 'on',
+  rides: { recordingSince: null, list: [], problem: null },
+  phoneAllows: null,
   origin: null,
   via: [],
   destination: null,
@@ -250,6 +280,11 @@ export function saveVehicle(vehicle: VehicleKind): void {
 export function setPractice(practice: boolean): void {
   saved.set('practice', practice ? 'on' : 'off');
   set({ practice });
+}
+
+export function setRecordRides(recordRides: boolean): void {
+  saved.set('recordRides', recordRides ? 'on' : 'off');
+  set({ recordRides });
 }
 
 export const saveMicrophone = (id: string | null) => saved.set('microphone', id ?? '');

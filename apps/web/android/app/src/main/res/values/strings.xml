@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EVRO</string>
+    <string name="title_activity_main">EVRO</string>
+    <string name="package_name">app.evro.mobile</string>
+    <string name="custom_url_scheme">app.evro.mobile</string>
+    <string name="rides_channel">Ride recording</string>
+    <string name="rides_title">EVRO is recording your ride</string>
+    <string name="rides_waiting">EVRO is ready to record a ride</string>
+    <string name="rides_text">It stops by itself after ten minutes without driving.</string>
+    <string name="rides_stop">Stop now</string>
+</resources>

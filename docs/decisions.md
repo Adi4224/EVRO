@@ -223,3 +223,23 @@ Each entry records a major choice, why it was made, and what it costs. All are f
 **How:** [hosted.ts](../apps/server/src/hosted.ts) starts the shared parts of the server without [local.ts](../apps/server/src/local.ts), which holds everything that needs the database. The app asks which of the two it talks to. `npm run build:hosted` writes Vercel's Build Output format.
 
 **Cost:** reports are not shared between phones. A language model is not connected, because a key behind an open address would be used up by others. Both need sign-in first.
+
+## 28. Rides are recorded on the phone and explained later
+
+**Decision:** the phone stores every position as measured. What was traffic and what was a signal is worked out afterwards from those positions and the roads of OpenStreetMap, and can be worked out again.
+
+**Why:** the rule is a first guess. If only its result were stored, every early ride would be lost to the first change.
+
+**How:** [rides.ts](../packages/core/src/rides.ts) holds all rules and knows nothing about phones. [matching.ts](../apps/server/src/matching.ts) asks Valhalla for the roads under a ride. The app sends finished rides to Supabase directly, where row level security gives each account only its own. This replaces "trips are not recorded" in decision 27, but the web server itself still stores nothing.
+
+**Cost:** the positions of a ride pass through the public Valhalla server, as those of every route already do. Few signals are on the map, about 75 around the city, so a crossing with a proper road counts as one too. A jam that ends at such a crossing within three minutes is then taken for a signal.
+
+## 29. The Android app is the web app in a native shell
+
+**Decision:** Capacitor shows the same pages, and a small native part records while they are closed.
+
+**Why:** the raised roads are drawn with code made for a browser and would have to be written again for another kind of app.
+
+**How:** the phone's motion sensors start a visible recording service, which writes positions to a file. The app reads that file when it is opened and finds the rides in it with the same code as in a browser.
+
+**Cost:** a ride reaches the database only when EVRO is opened after it. It is safe on the phone until then.

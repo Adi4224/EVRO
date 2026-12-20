@@ -1,0 +1,6 @@
+{
+  "appId": "app.evro.mobile",
+  "appName": "EVRO",
+  "webDir": "dist",
+  "android": { "path": "android" }
+}

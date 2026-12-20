@@ -4,6 +4,7 @@ import { buildApp } from './app.ts';
 import { noAi } from './ai/index.ts';
 import { loadConfig } from './config.ts';
 import { createLimits } from './limits.ts';
+import { createMatcher } from './matching.ts';
 import { createGazetteer } from './providers/gazetteer.ts';
 import { createGooglePlaces, createGoogleRouting } from './providers/google.ts';
 import { createPhoton } from './providers/photon.ts';
@@ -24,6 +25,7 @@ const app = buildApp({
   store: null,
   routing: google ? createGoogleRouting(google.serverKey) : createValhalla(config.valhallaUrl),
   limits: google ? null : createLimits(config.valhallaUrl, [resolve(data, 'limits-visakhapatnam.json')], null),
+  matcher: google ? null : createMatcher(config.valhallaUrl),
   places: google ? createGooglePlaces(google.serverKey) : createPhoton(config.photonUrl, createGazetteer(config.overpassUrl, resolve(data, 'names'))),
   // Anyone can open the address, so a paid language model is never connected here, even if a key is set.
   ai: noAi(),

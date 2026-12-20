@@ -6,6 +6,7 @@ import { systemPrompt } from './assistant.ts';
 import type { Config } from './config.ts';
 import { LIMITS_ZOOM, type LimitsProvider, type SentLimit } from './limits.ts';
 import { addLocalRoutes } from './local.ts';
+import type { Matcher } from './matching.ts';
 import { LOCAL } from './people.ts';
 import { fromApp, language, latLng, parse, queryPoint, vehicle } from './requests.ts';
 import type { PlacesProvider, RoutingProvider } from './providers/types.ts';
@@ -17,12 +18,17 @@ export interface Services {
   routing: RoutingProvider;
   /** Null where the map provider does not allow or offer them. */
   limits?: LimitsProvider | null;
+  /** Finds the roads under a recorded ride. Null where the map provider cannot. */
+  matcher?: Matcher | null;
   places: PlacesProvider;
   ai: Ai;
   /** Null on a web host, where nothing is stored. */
   store: Store | null;
   openBrowser?: (url: string) => Promise<void>;
 }
+
+/** The address Capacitor gives the pages inside the Android app. */
+const PHONE_APP = 'https://localhost';
 
 /** A 60 m square. Enough to rule out one stretch of road and nothing else. */
 const smallSquare = (p: LatLng) => [45, 135, 225, 315, 45].map((bearing) => offsetPoint(p, bearing, 42));
@@ -35,7 +41,7 @@ function closuresNear(blocked: (LatLng & { onRoad: boolean })[], stops: LatLng[]
     .map((b) => [0, 90, 180, 270, 0].map((bearing) => offsetPoint(b, bearing, b.onRoad ? 10 : 30)));
 }
 
-export function buildApp({ config, routing, limits = null, places, ai, store, openBrowser }: Services): FastifyInstance {
+export function buildApp({ config, routing, limits = null, matcher = null, places, ai, store, openBrowser }: Services): FastifyInstance {
   const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 4 * 1024 * 1024 });
 
   // On your own computer there is no sign-in, so only this computer may use the server. Checking the host name
@@ -43,7 +49,14 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
   app.addHook('onRequest', async (req, reply) => {
     reply.headers({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN', 'referrer-policy': 'strict-origin-when-cross-origin' });
     // On a web host there is nothing private to reach, but only the app itself may use it.
-    if (!store) return fromApp(req);
+    if (!store) {
+      // The phone app brings its pages along, so for a browser its requests come from elsewhere.
+      if (req.headers.origin === PHONE_APP) {
+        reply.headers({ 'access-control-allow-origin': PHONE_APP, vary: 'origin' });
+        if (req.method === 'OPTIONS') return reply.headers({ 'access-control-allow-headers': 'content-type, x-evro-client', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400' }).status(204).send();
+      }
+      return fromApp(req);
+    }
     const host = (req.headers.host ?? '').replace(/:\d+$/, '');
     if (host !== 'localhost' && host !== '127.0.0.1') throw new UserError(403, 'local_only', 'This server only answers requests from this computer.');
   });
@@ -64,6 +77,7 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
     google: config.profile === 'google' && config.google ? { browserKey: config.google.browserKey, mapId: config.google.mapId } : null,
     ai: ai.status,
     hosted: store === null,
+    account: config.account,
   }));
 
   // ---------------------------------------------------------------- Places
@@ -143,6 +157,14 @@ export function buildApp({ config, routing, limits = null, places, ai, store, op
     fromApp(req);
     const { location } = parse(z.object({ location: latLng }), req.body);
     return { junctions: await routing.junctions?.(location) ?? [] };
+  });
+
+  // The roads under a recorded ride. The app sends it in parts and works out the rest itself. Nothing is kept here.
+  app.post('/api/rides/match', async (req) => {
+    fromApp(req);
+    const body = parse(z.object({ part: z.array(latLng).min(2).max(3000), vehicle }), req.body);
+    if (!matcher) throw new UserError(404, 'unavailable', 'This map version cannot find the roads under a ride.');
+    return matcher(body.part, body.vehicle);
   });
 
   /** A report must not wait long for this. Without an answer, a wider area is closed. */

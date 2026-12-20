@@ -68,11 +68,18 @@ On the phone, open the address, allow location and microphone, and choose **Add 
 | Routes, 3D map, speed limits, places, directions | Yes | Yes |
 | GPS on a phone | No | Yes |
 | Reported incidents | Stored in the local database | Stay in the browser of that phone |
-| Recorded trips | Yes | No. The server stores nothing. |
+| Log of trips | Yes | No |
+| Recorded rides | On the device, and in the team's database once one is set up | The same |
 | Requests in your own words | Yes, with the local models | Set phrases only, such as those above |
 | Speech recognition | On your computer | By the browser, which usually sends the recording to its maker |
 
 Anyone with the address can use the online version. It holds no keys and no data of yours. Positions are sent only to work out routes, names and places.
+
+## Recorded rides
+
+EVRO records every real ride by itself, and shows under **Rides** where time was lost to traffic and where to signals. The rides are for training a model of driving times later. In a browser this works only while EVRO is on the screen. An Android app that also records in the background is in `apps/web/android`. It builds, but has not been tried on a phone yet.
+
+[docs/rides.md](docs/rides.md) explains what is stored, how traffic is told from a signal, and how to set up the team's database and accounts.
 
 ## Vehicles and nearby places
 

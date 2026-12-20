@@ -19,6 +19,8 @@ const schema = z.object({
   VALHALLA_URL: z.url().default('https://valhalla1.openstreetmap.de'),
   PHOTON_URL: z.url().default('https://photon.komoot.io'),
   OVERPASS_URL: z.url().default('https://overpass-api.de/api/interpreter'),
+  SUPABASE_URL: z.url().optional(),
+  SUPABASE_PUBLISHABLE_KEY: optional,
   LLM_BASE_URL: z.url().default('https://api.openai.com/v1'),
   LLM_MODEL: optional,
   LLM_API_KEY: optional,
@@ -32,9 +34,21 @@ export interface Config {
   valhallaUrl: string;
   photonUrl: string;
   overpassUrl: string;
+  /** Where people sign in and their rides are kept. Both values are meant to be public. */
+  account: { url: string; key: string } | null;
   llm: { baseUrl: string; model: string; apiKey: string | undefined } | null;
   /** Run the downloaded open-source models on this computer. */
   localAi: boolean;
+}
+
+/** A secret key would let anyone who opens the app read every ride. */
+function isSecretKey(key: string): boolean {
+  if (key.startsWith('sb_secret_')) return true;
+  try {
+    return (JSON.parse(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString()) as { role?: string }).role !== 'anon';
+  } catch {
+    return !key.startsWith('sb_publishable_');
+  }
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
@@ -48,6 +62,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     throw new Error('MAP_PROFILE is "google", but GOOGLE_MAPS_BROWSER_KEY and GOOGLE_MAPS_SERVER_KEY are not both set in .env.\n'
       + 'Add them, or set MAP_PROFILE=open to use the OpenStreetMap version.');
   }
+  if (!e.SUPABASE_URL !== !e.SUPABASE_PUBLISHABLE_KEY) throw new Error('Set both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, or neither.');
+  if (e.SUPABASE_PUBLISHABLE_KEY && isSecretKey(e.SUPABASE_PUBLISHABLE_KEY)) {
+    throw new Error('SUPABASE_PUBLISHABLE_KEY must be the publishable key, which starts with "sb_publishable_". Never put a secret key there, because everyone who opens the app receives it.');
+  }
   return {
     profile: e.MAP_PROFILE,
     port: e.PORT,
@@ -57,6 +75,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     valhallaUrl: e.VALHALLA_URL.replace(/\/$/, ''),
     photonUrl: e.PHOTON_URL.replace(/\/$/, ''),
     overpassUrl: e.OVERPASS_URL,
+    account: e.SUPABASE_URL && e.SUPABASE_PUBLISHABLE_KEY ? { url: e.SUPABASE_URL.replace(/\/$/, ''), key: e.SUPABASE_PUBLISHABLE_KEY } : null,
     llm: e.LLM_MODEL ? { baseUrl: e.LLM_BASE_URL.replace(/\/$/, ''), model: e.LLM_MODEL, apiKey: e.LLM_API_KEY } : null,
     localAi: e.LOCAL_AI === 'on',
   };

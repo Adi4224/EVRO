@@ -1,5 +1,6 @@
 import type { GpsFix, LatLng } from '@evro/core';
 import { get, set, type GpsStatus } from '../state.ts';
+import { checkPhone, native } from './native.ts';
 import { inPreview } from './preview.ts';
 
 /** Browser GPS: permission, accuracy warnings and continuous updates. */
@@ -8,7 +9,7 @@ import { inPreview } from './preview.ts';
 const WEAK_ACCURACY_M = 100;
 
 const MESSAGE: Record<Exclude<GpsStatus, 'off' | 'asking' | 'ok' | 'weak'>, string> = {
-  denied: inPreview ? 'This preview window blocks GPS. It works in Chrome or Edge.' : 'Location access is blocked. Allow it in the browser\'s site settings, then try again.',
+  denied: inPreview ? 'This preview window blocks GPS. It works in Chrome or Edge.' : native ? 'Location is not allowed for EVRO. Allow it in the phone\'s settings, then try again.' : 'Location access is blocked. Allow it in the browser\'s site settings, then try again.',
   unavailable: 'Your position could not be found. Move to open sky or check that location is turned on for this device.',
   insecure: 'The browser gives location only to secure pages. Open the app over HTTPS, or on this computer at localhost.',
 };
@@ -71,6 +72,11 @@ export async function locate(): Promise<GpsFix> {
 
 /** Starts quietly if the user allowed location on an earlier visit. Never prompts. */
 export async function resumeIfAllowed(): Promise<boolean> {
+  if (native) {
+    await checkPhone().catch(() => undefined);
+    if (get().phoneAllows?.location) start();
+    return get().phoneAllows?.location ?? false;
+  }
   try {
     const permission = await navigator.permissions.query({ name: 'geolocation' });
     if (permission.state !== 'granted') return false;

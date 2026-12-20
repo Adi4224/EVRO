@@ -1,6 +1,7 @@
 import { maySpeak, type Provenance } from '@evro/core';
 import { get, notify, saveMicrophone, set } from '../state.ts';
 import { api, ApiError } from './api.ts';
+import { hearOnPhone, hushPhone, native, sayOnPhone, stopHearing } from './native.ts';
 import { inPreview } from './preview.ts';
 import { microphones, prepareRecorder, record, type Recording } from './recorder.ts';
 
@@ -8,7 +9,7 @@ import { microphones, prepareRecorder, record, type Recording } from './recorder
  * Listening and speaking. It knows nothing about maps or routes. Speech is
  * recognised by the open-source model on this computer. If that is not set up,
  * or EVRO runs on a web host, the browser's own recogniser is used, which needs
- * the internet.
+ * the internet. In the phone app, the phone itself does both.
  */
 
 // The browser's recogniser is not in TypeScript's standard types yet.
@@ -56,9 +57,15 @@ interface SpeakOptions {
  */
 export function speak(text: string, sources: Provenance['source'][], language: string = get().language, options: SpeakOptions = {}): void {
   const listenNext = () => { if (options.answer && usingVoice() && !session) void listen(true); };
-  if (!synth || get().voice.muted || !text || !maySpeak(sources)) return listenNext();
+  if ((!synth && !native) || get().voice.muted || !text || !maySpeak(sources)) return listenNext();
   // Talking over someone would also be recorded as their words.
   if (session) return;
+  if (native) {
+    patch({ speaking: true });
+    void sayOnPhone(text, language, options.queue ?? false).catch(() => undefined).then(() => { patch({ speaking: false }); listenNext(); });
+    return;
+  }
+  if (!synth) return;
   const voice = pickVoice(language);
   if (!voice && synth.getVoices().length > 0 && warnedAbout !== language) {
     warnedAbout = language;
@@ -75,7 +82,8 @@ export function speak(text: string, sources: Provenance['source'][], language: s
 }
 
 export function stopSpeaking(): void {
-  synth?.cancel();
+  if (native) void hushPhone().catch(() => undefined);
+  else synth?.cancel();
   patch({ speaking: false });
 }
 
@@ -134,6 +142,10 @@ async function listen(followUp: boolean): Promise<void> {
     patch({ heard: text });
     onHeard(text);
   };
+  if (native) {
+    session = { stop: () => void stopHearing(), cancel: () => void stopHearing() };
+    return hearOnPhone(get().language).then((text) => finish(text, text || followUp ? null : 'I did not hear anything. Press the microphone and try again.'), (e: Error) => finish(null, e.message));
+  }
   const state = localState();
   if (state === 'ready') return listenHere(finish, followUp);
   if (Recognition) return listenInBrowser(Recognition, finish, followUp);
